@@ -36,6 +36,7 @@ folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
 - [Download lolping-0.4.0-win64.zip](release/lolping-0.4.0-win64.zip)
+- [GitHub Release v0.4.0](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.4.0)
 
 
 
@@ -86,8 +87,8 @@ may ask for confirmation.
 ## Quick start
 
 ```powershell
-git clone https://github.com/RealSenioume/SDfno3_1206
-cd SDfno3_1206
+git clone https://github.com/sd5913/Just-another-DSH-tool---DeepPing
+cd Just-another-DSH-tool---DeepPing
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1

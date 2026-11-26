@@ -68,8 +68,8 @@ exe 未签名，Windows SmartScreen 可能要求确认。
 ## 快速开始
 
 ```powershell
-git clone https://github.com/RealSenioume/SDfno3_1206
-cd SDfno3_1206
+git clone https://github.com/sd5913/Just-another-DSH-tool---DeepPing
+cd Just-another-DSH-tool---DeepPing
 
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
