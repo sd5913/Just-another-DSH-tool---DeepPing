@@ -453,6 +453,7 @@ class SettingsDialog(QDialog):
             icon_size=int(self._icon_size_slider.value()),
             jarvis_backdrop=int(self._backdrop_slider.value()),
             dsh_mode=bool(self._dsh_check.isChecked()),
+            dsh_auto_paste=bool(self._auto_paste_check.isChecked()),
             settings_night_mode=bool(self._night_check.isChecked()),
         )
 
@@ -808,6 +809,15 @@ class SettingsDialog(QDialog):
         )
         layout.addWidget(self._dsh_check)
 
+        self._auto_paste_check = QCheckBox(
+            "Paste captures into the image search automatically", group
+        )
+        self._auto_paste_check.setToolTip(
+            "On My Way copies the screenshot and opens the image-search tab; this\n"
+            "sends Ctrl+V once the browser is in front. Turn it off to paste by hand."
+        )
+        layout.addWidget(self._auto_paste_check)
+
         self._night_check = QCheckBox("Night mode for this window", group)
         layout.addWidget(self._night_check)
         self._night_check.toggled.connect(self._set_night_mode)
@@ -854,6 +864,7 @@ class SettingsDialog(QDialog):
         self._autostart_check.toggled.connect(self._clear_error)
         self._labels_check.toggled.connect(self._clear_error)
         self._dsh_check.toggled.connect(self._clear_error)
+        self._auto_paste_check.toggled.connect(self._clear_error)
         self._mark_spin.valueChanged.connect(self._clear_error)
         self._reset_button.clicked.connect(self._reset_to_defaults)
 
@@ -894,6 +905,7 @@ class SettingsDialog(QDialog):
         self._autostart_check.setChecked(bool(config.start_with_windows))
         self._labels_check.setChecked(bool(config.show_labels))
         self._dsh_check.setChecked(bool(config.dsh_mode))
+        self._auto_paste_check.setChecked(bool(config.dsh_auto_paste))
         self._night_check.setChecked(bool(config.settings_night_mode))
         self._set_night_mode(bool(config.settings_night_mode))
         self._icons_check.setChecked(bool(config.show_icons))

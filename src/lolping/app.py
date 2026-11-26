@@ -386,6 +386,7 @@ class PingApp:
         result = ocr.recognize(screenshot) if screenshot else None
         score, query = ocr.usability(result)
         decision = search.decide(query, score)
+        previous_window = self._foreground_window()
         self._write_dsh_intent(
             name, point, actions.OPEN_SEARCH,
             region=region, screenshot=screenshot,
@@ -397,10 +398,63 @@ class PingApp:
             clipboard = QGuiApplication.clipboard()
             if clipboard is not None:
                 clipboard.setPixmap(QPixmap(screenshot))
+            if self._config.dsh_auto_paste:
+                QTimer.singleShot(
+                    1200,
+                    lambda: self._auto_paste_screenshot(previous_window, name),
+                )
 
         log.info(
             "search route %s (score=%s, query=%r)", decision.mode, score, query[:60]
         )
+
+    @staticmethod
+    def _foreground_window() -> int:
+        try:
+            import ctypes
+
+            return int(ctypes.windll.user32.GetForegroundWindow())
+        except Exception:  # pragma: no cover - non-Windows/edge
+            return 0
+
+    @staticmethod
+    def _foreground_title() -> str:
+        try:
+            import ctypes
+
+            user32 = ctypes.windll.user32
+            handle = user32.GetForegroundWindow()
+            length = user32.GetWindowTextLengthW(handle)
+            buffer = ctypes.create_unicode_buffer(length + 1)
+            user32.GetWindowTextW(handle, buffer, length + 1)
+            return buffer.value
+        except Exception:  # pragma: no cover - non-Windows/edge
+            return ""
+
+    def _auto_paste_screenshot(self, previous_window: int, name: str) -> None:
+        """Send Ctrl+V to a browser that just opened the image-search tab."""
+        current = self._foreground_window()
+        title = self._foreground_title()
+        if not search.should_auto_paste(previous_window, current, title):
+            log.info("auto-paste skipped (foreground=%r window=%s)", title[:40], current)
+            if self._tray.isVisible():
+                self._tray.showMessage(
+                    "lolping",
+                    "Screenshot copied \u2014 press Ctrl+V in the image-search tab.",
+                    QSystemTrayIcon.Information,
+                    5000,
+                )
+            return
+        try:
+            from pynput.keyboard import Controller, Key
+
+            keyboard = Controller()
+            with keyboard.pressed(Key.ctrl):
+                keyboard.press("v")
+                keyboard.release("v")
+            log.info("auto-pasted the screenshot into %r", title[:40])
+        except Exception:  # pragma: no cover - input backend edge
+            log.exception("auto-paste failed")
 
     def _begin_dsh_capture(self) -> None:
         if not getattr(self, "_pending_dsh", None):

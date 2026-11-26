@@ -51,6 +51,11 @@ class TestSettingsLive(unittest.TestCase):
         self.assertEqual(self.dialog.result(), 0)  # not accepted/closed
         self.assertEqual(self.dialog._error_label.text(), "Applied")
 
+    def test_apply_persists_the_auto_paste_toggle(self) -> None:
+        self.dialog._auto_paste_check.setChecked(False)
+        self.dialog._apply_button.click()
+        self.assertFalse(self.applied[-1].dsh_auto_paste)
+
     def test_apply_persists_night_mode_in_the_config(self) -> None:
         self.dialog._night_check.setChecked(True)
         self.dialog._apply_button.click()

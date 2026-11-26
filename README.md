@@ -65,11 +65,12 @@ may ask for confirmation.
 - **Intent pipeline**: every injected commit appends one JSON line to
   `%APPDATA%\lolping-desktop\intents.jsonl`; a capture also saves a 640x360 PNG
   under `regions/`.
-- **On My Way text search**: captures the centre 320x180 region, runs the offline
-  Windows OCR (no network), centre-weights the recognised lines, scores usability
-  (0-100) and opens a text search in the default browser (>=60 text; 25-60 text
-  plus the screenshot on the clipboard; <25 is the image-search path reserved for
-  the next milestone).
+- **On My Way screen search**: captures the centre 320x180 region, runs the
+  offline Windows OCR (no network), centre-weights the recognised lines and
+  scores usability (0-100). >=60 opens a text search; 25-60 opens a text search
+  **and** the image-search tab with the screenshot on the clipboard; <25 opens
+  the image search only. Auto-paste sends Ctrl+V to the browser once it is in
+  front (toggle in Settings); otherwise press Ctrl+V in that tab yourself.
 - **Settings window**: night mode, **Apply** without closing, and a live 280x280
   wheel preview over a live frosted capture of the desktop. The preview loops the
   wake/select/exit choreography and pauses while the desktop wheel is on screen.
@@ -194,8 +195,9 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
 - **Sound overlap.** The Windows `winsound` API plays one asynchronous sound at
   a time, so a newer cue interrupts the previous one. For short cues this is a
   deliberate trade-off, not a defect.
-- **Image search.** On My Way currently opens a text search; the screenshot /
-  image-search tiers (M2) are not shipped yet.
+- **Image search.** The image tab relies on the browser accepting a pasted
+  screenshot (Google Lens does). If auto-paste is off, or the browser does not
+  take focus, press Ctrl+V in that tab yourself.
 - **DSH bundle.** `plugin/lolping-intents` is a skeleton: it exposes the intent
   log as a tool, but does not start an agent turn or write results back yet;
   install it through the DSH bundle installer.

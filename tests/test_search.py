@@ -22,8 +22,9 @@ class TestSearchDecision(unittest.TestCase):
         decision = search.decide("Bilibili", 45)
         self.assertEqual(decision.mode, "both")
         urls = search.urls_for(decision)
-        self.assertEqual(len(urls), 1)
+        self.assertEqual(len(urls), 2)
         self.assertIn("Bilibili", urls[0])
+        self.assertEqual(urls[1], search.image_search_url())
 
     def test_low_confidence_goes_image(self) -> None:
         self.assertEqual(search.decide("", 5).mode, "image")
@@ -34,6 +35,21 @@ class TestSearchDecision(unittest.TestCase):
         url = search.text_search_url("香港 維多利亞港")
         self.assertNotIn(" ", url)
         self.assertIn("%", url)
+
+
+class TestBrowserPaste(unittest.TestCase):
+    def test_browser_titles_are_recognised(self) -> None:
+        self.assertTrue(search.looks_like_browser("Google - Google Chrome"))
+        self.assertTrue(search.looks_like_browser("Bing - Microsoft\u200b Edge"))
+        self.assertFalse(search.looks_like_browser("Steam"))
+        self.assertFalse(search.looks_like_browser(""))
+
+    def test_auto_paste_only_targets_a_browser(self) -> None:
+        self.assertTrue(search.should_auto_paste(1, 2, "Google - Google Chrome"))
+        self.assertTrue(search.should_auto_paste(1, 1, "Google - Google Chrome"))
+        self.assertFalse(search.should_auto_paste(1, 1, "Steam"))
+        self.assertFalse(search.should_auto_paste(1, 2, "lolping settings"))
+        self.assertFalse(search.should_auto_paste(1, 0, "Chrome"))
 
 
 class TestQueryCleanupAndCentre(unittest.TestCase):

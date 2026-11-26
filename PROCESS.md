@@ -172,3 +172,14 @@ For more details during development, check out the docs.
 - Moved the project to its final repository `Just-another-DSH-tool---DeepPing` (earlier homes: `SDfno3_1206` and `SDfno3_1101`) and published **v0.4.0** as a GitHub Release with the Windows zip attached. The previous remotes stay configured as `sdfno3_1206` and `old-origin`. 238 tests and the bilingual check pass.
 
 - 11.26.2026
+
+# M2 - image search
+
+- Finished the search tiers: the middle band now opens the text result **and** the
+  image-search tab, copies the screenshot to the clipboard, and (with the new
+  `dsh_auto_paste` setting) sends Ctrl+V once a browser holds the foreground.
+  The low band opens the image tab only. Focus is checked before pasting so the
+  keystroke can never land in a game window; when the check fails the tray says
+  "press Ctrl+V in the image-search tab".
+
+- 11.27.2026

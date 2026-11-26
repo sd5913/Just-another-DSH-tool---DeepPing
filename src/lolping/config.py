@@ -114,6 +114,8 @@ class Config:
     jarvis_backdrop: int = 50
     #: DSH mode: only slices with an injected action stay selectable.
     dsh_mode: bool = False
+    #: Paste the captured screenshot into the image-search tab (M2 search).
+    dsh_auto_paste: bool = True
     #: Night mode for the settings window.
     settings_night_mode: bool = False
 
@@ -185,6 +187,9 @@ class Config:
             _number(data.get("jarvis_backdrop"), 0, 100, config.jarvis_backdrop)
         )
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
+        config.dsh_auto_paste = _flag(
+            data.get("dsh_auto_paste"), config.dsh_auto_paste
+        )
         config.settings_night_mode = _flag(
             data.get("settings_night_mode"), config.settings_night_mode
         )

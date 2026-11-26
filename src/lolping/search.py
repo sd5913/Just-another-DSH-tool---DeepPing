@@ -50,10 +50,32 @@ def decide(text: str, score: int) -> SearchDecision:
     return SearchDecision("both", query, score, "ambiguous text")
 
 
+#: Window titles that identify a browser well enough to paste into.
+BROWSER_TITLE_TOKENS = (
+    "chrome", "edge", "firefox", "brave", "opera", "vivaldi", "chromium",
+)
+
+
+def looks_like_browser(title: str) -> bool:
+    token = (title or "").lower()
+    return any(name in token for name in BROWSER_TITLE_TOKENS)
+
+
+def should_auto_paste(previous: int, current: int, title: str) -> bool:
+    """Paste only when the foreground window is a browser (never a game)."""
+    if current == 0:
+        return False
+    if "lolping" in (title or "").lower():
+        return False
+    if looks_like_browser(title):
+        return True
+    return current != previous
+
+
 def urls_for(decision: SearchDecision) -> list[str]:
-    """URLs to open for a decision (image search needs a clipboard image)."""
+    """URLs for a decision: middle tier opens text + image search."""
     if decision.mode == "text":
         return [text_search_url(decision.query)]
     if decision.mode == "both":
-        return [text_search_url(decision.query)]
+        return [text_search_url(decision.query), image_search_url()]
     return [image_search_url()]

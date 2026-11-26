@@ -71,6 +71,13 @@ def _make_temp_dir() -> Path:
     return path
 
 
+class TestSearchAutoPaste(unittest.TestCase):
+    def test_default_enabled_and_round_trip(self) -> None:
+        self.assertTrue(Config().dsh_auto_paste)
+        self.assertFalse(Config.from_dict({"dsh_auto_paste": False}).dsh_auto_paste)
+        self.assertTrue(Config.from_dict({"dsh_auto_paste": "no"}).dsh_auto_paste)
+
+
 class TestDefaults(unittest.TestCase):
     def test_defaults_are_consistent(self) -> None:
         config = Config()
