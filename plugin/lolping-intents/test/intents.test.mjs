@@ -5,8 +5,10 @@ import { join } from "node:path";
 import test from "node:test";
 
 import {
+  enemyMissingPrompt,
   intentsPath,
   parseIntents,
+  pickLatestSession,
   pollNew,
   readIntents,
   summary,
@@ -103,4 +105,19 @@ test("pollNew resets after truncation", () => {
 
 test("summary renders a compact line", () => {
   assert.equal(summary(SAMPLE), "Enemy Missing · capture_region · score 0");
+});
+
+test("pickLatestSession returns the newest live session", () => {
+  const older = { id: "a", header: { createdAt: 10 } };
+  const newer = { id: "b", header: { createdAt: 20 } };
+  const store = new Map([["a", older], ["b", newer]]);
+  assert.equal(pickLatestSession(store), newer);
+  assert.equal(pickLatestSession(undefined), undefined);
+});
+
+test("enemyMissingPrompt mentions the ping and region", () => {
+  const prompt = enemyMissingPrompt({ ...SAMPLE, x: 100, y: 200 });
+  assert.match(prompt, /Enemy Missing/);
+  assert.match(prompt, /100,200/);
+  assert.match(prompt, /640/);
 });

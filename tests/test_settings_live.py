@@ -51,6 +51,13 @@ class TestSettingsLive(unittest.TestCase):
         self.assertEqual(self.dialog.result(), 0)  # not accepted/closed
         self.assertEqual(self.dialog._error_label.text(), "Applied")
 
+    def test_apply_persists_the_capture_size(self) -> None:
+        self.dialog._capture_w_spin.setValue(800)
+        self.dialog._capture_h_spin.setValue(450)
+        self.dialog._apply_button.click()
+        self.assertEqual(self.applied[-1].capture_width, 800)
+        self.assertEqual(self.applied[-1].capture_height, 450)
+
     def test_apply_persists_the_auto_paste_toggle(self) -> None:
         self.dialog._auto_paste_check.setChecked(False)
         self.dialog._apply_button.click()

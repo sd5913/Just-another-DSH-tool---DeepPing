@@ -85,12 +85,29 @@ After installation the row appears as **LoLPing intents**.
 4. Watcher: with `watch: true`, new commits log
    `[lolping-intents] Enemy Missing · capture_region · score 0` in the Host log.
 
+## Auto-followup (Enemy Missing)
+
+With `autoFollowup: true` the plugin watches for new `capture_region` intents and
+sends the screenshot to the most recently created live DSH session:
+
+- it injects the `sessions` and `agents` services, reads `ctx.sessions.store`,
+  picks the newest session header, and resolves its agent with `ctx.agents.get`;
+- it builds a user message with a short prompt plus the PNG as an image content
+  block (`createUserMessage`) and calls `agent.followup`, which wakes the agent;
+- intents already in the log before the plugin loads are skipped, so restarting
+  DSH does not replay old pings.
+
+This is a heuristic: the "active" session is the newest live one, not necessarily
+the chat tab in front. Replies stay in the DSH session; there is no result
+write-back to lolping yet. Set `autoFollowup: false` to keep the tool read-only.
+
 ## Config
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `intentsPath` | `%APPDATA%\lolping-desktop\intents.jsonl` | override for tests or a custom app-data dir |
 | `watch` | `true` | tail the log and log new intents (stays quiet when the file is absent) |
+| `autoFollowup` | `true` | hand new Enemy Missing captures to the newest live DSH session |
 
 ## Development
 

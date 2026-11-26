@@ -148,12 +148,27 @@ class TestSearchFrames(unittest.TestCase):
     def tearDown(self) -> None:
         self.window.shutdown()
 
-    def test_frames_fade_in_while_the_search_slice_is_hovered(self) -> None:
+    def test_frames_fade_in_after_half_a_second_of_dwell(self) -> None:
+        import time
+
         self.window._search_frames_alpha = 0.0
+        self.window._advance_search_frames(0.05)
+        self.assertEqual(self.window._search_frames_alpha, 0.0)
+        self.window._frame_dwell_since = time.perf_counter() - 0.6
         self.window._advance_search_frames(0.05)
         self.assertGreater(self.window._search_frames_alpha, 0.0)
         self.window._advance_search_frames(0.5)
         self.assertAlmostEqual(self.window._search_frames_alpha, 1.0, places=3)
+
+    def test_enemy_missing_also_activates_the_frames(self) -> None:
+        import time
+
+        self.window._hover = 4  # Enemy Missing -> capture_region
+        self.window._search_frames_alpha = 0.0
+        self.window._advance_search_frames(0.05)
+        self.window._frame_dwell_since = time.perf_counter() - 0.6
+        self.window._advance_search_frames(0.05)
+        self.assertGreater(self.window._search_frames_alpha, 0.0)
 
     def test_frames_fade_out_when_the_slice_is_left(self) -> None:
         self.window._search_frames_alpha = 1.0

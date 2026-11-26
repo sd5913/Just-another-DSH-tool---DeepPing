@@ -11,14 +11,23 @@
  * on the desktop side of the cursor.
  */
 
+import { createUserMessage } from "@deepseek-ai/dsh-llm";
+import { readFileSync, statSync } from "node:fs";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
-import { intentsPath, pollNew, readIntents, summary } from "./lib/intents.js";
+import {
+  enemyMissingPrompt,
+  intentsPath,
+  pickLatestSession,
+  pollNew,
+  readIntents,
+  summary,
+} from "./lib/intents.js";
 
 export const name = "lolping-intents";
 
-/** The `tools` service must be ready before `apply` registers the tool. */
-export const inject = ["tools"];
+/** Services needed to register the tool and to wake the active agent. */
+export const inject = ["tools", "sessions", "agents"];
 
 const INTENT_SCHEMA = {
   type: "object",
@@ -55,6 +64,39 @@ function jsonOutput(schema) {
   };
 }
 
+/** Send one Enemy Missing capture to the most recent live session. */
+function followUpCapture(ctx, config, intent) {
+  if (config.autoFollowup === false) return;
+  if (intent.action !== "capture_region") return;
+  const path = intent.screenshot;
+  if (!path || !path.length) return;
+  const session = pickLatestSession(ctx.sessions?.store);
+  if (!session) return;
+  const agent = ctx.agents?.get?.(session.id);
+  if (!agent || typeof agent.followup !== "function") return;
+  let data;
+  try {
+    data = readFileSync(path).toString("base64");
+  } catch (error) {
+    console.warn("[lolping-intents] cannot read the capture:", error?.message ?? error);
+    return;
+  }
+  try {
+    agent.followup(
+      createUserMessage({
+        content: [
+          { type: "text", text: enemyMissingPrompt(intent) },
+          { type: "image", mimeType: "image/png", data },
+        ],
+        source: { kind: "user" },
+      }),
+    );
+    console.log("[lolping-intents] handed Enemy Missing to the active DSH session");
+  } catch (error) {
+    console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
+  }
+}
+
 export function apply(ctx, config = {}) {
   const path = intentsPath(config.intentsPath);
 
@@ -80,21 +122,32 @@ export function apply(ctx, config = {}) {
   );
 
   if (config.watch !== false) {
-    ctx.effect(() => {
-      let offset = 0;
-      const timer = setInterval(() => {
-        try {
-          const result = pollNew(path, offset);
-          offset = result.offset;
-          for (const intent of result.intents) {
-            console.log(`[lolping-intents] ${summary(intent)}`);
+    let initialized = false;
+    let offset = 0;
+    const timer = setInterval(() => {
+      try {
+        if (!initialized) {
+          // Start at the end of the existing log: old pings must not wake the
+          // agent when the plugin loads.
+          initialized = true;
+          try {
+            offset = statSync(path).size;
+          } catch {
+            offset = 0;
           }
-        } catch (error) {
-          console.warn("[lolping-intents] watch failed:", error);
+          return;
         }
-      }, 500);
-      timer.unref?.();
-      return () => clearInterval(timer);
-    });
+        const result = pollNew(path, offset);
+        offset = result.offset;
+        for (const intent of result.intents) {
+          console.log(`[lolping-intents] ${summary(intent)}`);
+          followUpCapture(ctx, config, intent);
+        }
+      } catch (error) {
+        console.warn("[lolping-intents] watch failed:", error);
+      }
+    }, 500);
+    timer.unref?.();
+    return () => clearInterval(timer);
   }
 }

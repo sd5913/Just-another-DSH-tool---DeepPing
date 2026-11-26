@@ -75,3 +75,26 @@ export function summary(intent) {
   const score = intent?.score ?? "";
   return `${name} · ${action}${score === "" ? "" : ` · score ${score}`}`;
 }
+
+/** Pick the most recently created live session from the sessions store. */
+export function pickLatestSession(store) {
+  if (!store || typeof store.values !== "function") return undefined;
+  let best;
+  for (const session of store.values()) {
+    const created = Number(session?.header?.createdAt ?? 0);
+    if (!best || created >= best.created) best = { created, session };
+  }
+  return best?.session;
+}
+
+/** Prompt sent to the agent for an Enemy Missing capture. */
+export function enemyMissingPrompt(intent) {
+  const region = Array.isArray(intent?.region) ? intent.region.join(" x ") : "unknown";
+  const when = intent?.ts ?? "unknown time";
+  return [
+    "LoLPing ping: **Enemy Missing**.",
+    `Captured at ${when}; region centre ${intent?.x ?? "?"},${intent?.y ?? "?"} (${region}).`,
+    "The attached screenshot is the 640x360 area around the ping. Briefly analyse what it shows",
+    "and tell me anything worth acting on; keep it short.",
+  ].join(" ");
+}

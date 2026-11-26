@@ -60,8 +60,11 @@ may ask for confirmation.
   Sound is off by default; volume starts at 50%.
 - **DSH mode** (Settings -> DSH mode): slices without an injected action are
   dimmed and cannot be selected. Injected slices are **Enemy Missing** (region
-  capture) and **On My Way** (screen search); the search slice shows the
-  640x360 capture frame and the 320x180 OCR frame while it is hovered.
+  capture) and **On My Way** (screen search). Holding either slice for 0.5 s
+  shows the capture frame and the detail/OCR frame and dims the wheel; both use
+  one configurable screenshot size. Releasing Enemy Missing also brings the DSH
+  window forward and the optional DSH bundle wakes the newest live session with
+  the captured image.
 - **Intent pipeline**: every injected commit appends one JSON line to
   `%APPDATA%\lolping-desktop\intents.jsonl`; a capture also saves a 640x360 PNG
   under `regions/`.
@@ -75,7 +78,8 @@ may ask for confirmation.
   wheel preview over a live frosted capture of the desktop. The preview loops the
   wake/select/exit choreography and pauses while the desktop wheel is on screen.
 - Configurable trigger (Ctrl/Alt/Shift/Win plus left/right/middle/X1/X2), wheel
-  radius, dead zone, Jarvis backdrop opacity, icon size/labels, mark duration,
+  radius, dead zone, Jarvis backdrop opacity, screenshot size (width x height,
+  shared by both capture slices), icon size/labels, mark duration,
   sound, pause hotkey and start with Windows.
 - Translucent, frameless, always-on-top overlay that does not steal focus from
   the window underneath; one overlay per monitor, positioned under the cursor;

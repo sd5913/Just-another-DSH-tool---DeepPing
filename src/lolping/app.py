@@ -369,9 +369,11 @@ class PingApp:
     def _dsh_open_search(self, name: str, point: QPoint) -> None:
         """Capture the centre 320x180 region, OCR it, then route the search."""
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
-        width, height = 320, 180
+        width = max(160, int(self._config.capture_width))
+        height = max(90, int(self._config.capture_height))
         region = None
         screenshot = ""
+        ocr_shot = ""
         if screen is not None:
             region = (
                 int(point.x() - width // 2),
@@ -383,7 +385,10 @@ class PingApp:
             destination = intent.regions_dir() / f"search-{stamp}.png"
             if intent.capture_centered(screen, point, width, height, destination):
                 screenshot = str(destination)
-        result = ocr.recognize(screenshot) if screenshot else None
+                cropped = intent.regions_dir() / f"search-ocr-{stamp}.png"
+                if intent.crop_center_half(destination, cropped):
+                    ocr_shot = str(cropped)
+        result = ocr.recognize(ocr_shot) if ocr_shot else None
         score, query = ocr.usability(result)
         decision = search.decide(query, score)
         previous_window = self._foreground_window()
@@ -407,6 +412,41 @@ class PingApp:
         log.info(
             "search route %s (score=%s, query=%r)", decision.mode, score, query[:60]
         )
+
+    @staticmethod
+    def _focus_dsh_window() -> bool:
+        """Bring the DSH desktop window to the foreground (best effort)."""
+        try:
+            import ctypes
+            from ctypes import wintypes
+
+            user32 = ctypes.windll.user32
+            keywords = ("deepseek harness", "deepseek", "dsh")
+            matches: list[int] = []
+
+            @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
+            def _callback(hwnd, _lparam):  # noqa: ANN001 - ctypes callback
+                if not user32.IsWindowVisible(hwnd):
+                    return True
+                length = user32.GetWindowTextLengthW(hwnd)
+                if length <= 0:
+                    return True
+                buffer = ctypes.create_unicode_buffer(length + 1)
+                user32.GetWindowTextW(hwnd, buffer, length + 1)
+                title = buffer.value.lower()
+                if any(word in title for word in keywords):
+                    matches.append(hwnd)
+                return True
+
+            user32.EnumWindows(_callback, 0)
+            for hwnd in matches:
+                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+                user32.SetForegroundWindow(hwnd)
+                log.info("focused the DSH window")
+                return True
+        except Exception:  # pragma: no cover - platform/edge
+            log.debug("cannot focus the DSH window", exc_info=True)
+        return False
 
     @staticmethod
     def _foreground_window() -> int:
@@ -498,7 +538,8 @@ class PingApp:
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         if screen is None:
             return
-        width, height = 640, 360
+        width = max(160, int(self._config.capture_width))
+        height = max(90, int(self._config.capture_height))
         region = (
             int(point.x() - width // 2),
             int(point.y() - height // 2),
@@ -513,6 +554,9 @@ class PingApp:
             region=region,
             screenshot=str(destination) if saved else "",
         )
+        # The capture is written before the DSH window comes forward, so the
+        # screenshot never contains DSH itself.
+        QTimer.singleShot(150, self._focus_dsh_window)
 
     def _on_health(self, healthy: bool) -> None:
         if healthy:

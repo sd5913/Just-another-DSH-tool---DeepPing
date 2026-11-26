@@ -452,6 +452,8 @@ class SettingsDialog(QDialog):
             ],
             icon_size=int(self._icon_size_slider.value()),
             jarvis_backdrop=int(self._backdrop_slider.value()),
+            capture_width=int(self._capture_w_spin.value()),
+            capture_height=int(self._capture_h_spin.value()),
             dsh_mode=bool(self._dsh_check.isChecked()),
             dsh_auto_paste=bool(self._auto_paste_check.isChecked()),
             settings_night_mode=bool(self._night_check.isChecked()),
@@ -688,6 +690,24 @@ class SettingsDialog(QDialog):
                 "Jarvis backdrop:", self._backdrop_slider, self._backdrop_value, group
             )
         )
+
+        capture_row = QHBoxLayout()
+        capture_row.addWidget(QLabel("Screenshot size:", group))
+        self._capture_w_spin = QSpinBox(group)
+        self._capture_w_spin.setRange(160, 1920)
+        self._capture_w_spin.setSuffix(" px")
+        self._capture_h_spin = QSpinBox(group)
+        self._capture_h_spin.setRange(90, 1080)
+        self._capture_h_spin.setSuffix(" px")
+        self._capture_w_spin.setToolTip(
+            "Screenshot size used by both Enemy Missing and On My Way.\n"
+            "The frame shows it while a slice is hovered for 0.5 s."
+        )
+        capture_row.addWidget(self._capture_w_spin)
+        capture_row.addWidget(QLabel("x", group))
+        capture_row.addWidget(self._capture_h_spin)
+        capture_row.addStretch(1)
+        layout.addLayout(capture_row)
         return group
 
     def _build_sectors_group(self, parent: QWidget) -> QGroupBox:
@@ -865,6 +885,8 @@ class SettingsDialog(QDialog):
         self._labels_check.toggled.connect(self._clear_error)
         self._dsh_check.toggled.connect(self._clear_error)
         self._auto_paste_check.toggled.connect(self._clear_error)
+        self._capture_w_spin.valueChanged.connect(self._clear_error)
+        self._capture_h_spin.valueChanged.connect(self._clear_error)
         self._mark_spin.valueChanged.connect(self._clear_error)
         self._reset_button.clicked.connect(self._reset_to_defaults)
 
@@ -906,6 +928,8 @@ class SettingsDialog(QDialog):
         self._labels_check.setChecked(bool(config.show_labels))
         self._dsh_check.setChecked(bool(config.dsh_mode))
         self._auto_paste_check.setChecked(bool(config.dsh_auto_paste))
+        self._capture_w_spin.setValue(int(config.capture_width))
+        self._capture_h_spin.setValue(int(config.capture_height))
         self._night_check.setChecked(bool(config.settings_night_mode))
         self._set_night_mode(bool(config.settings_night_mode))
         self._icons_check.setChecked(bool(config.show_icons))

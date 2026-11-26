@@ -71,6 +71,15 @@ def _make_temp_dir() -> Path:
     return path
 
 
+class TestCaptureSize(unittest.TestCase):
+    def test_defaults_and_clamps(self) -> None:
+        self.assertEqual((Config().capture_width, Config().capture_height), (640, 360))
+        narrow = Config.from_dict({"capture_width": 40, "capture_height": 20})
+        self.assertEqual((narrow.capture_width, narrow.capture_height), (160, 90))
+        wide = Config.from_dict({"capture_width": 4000, "capture_height": 4000})
+        self.assertEqual((wide.capture_width, wide.capture_height), (1920, 1080))
+
+
 class TestSearchAutoPaste(unittest.TestCase):
     def test_default_enabled_and_round_trip(self) -> None:
         self.assertTrue(Config().dsh_auto_paste)

@@ -172,6 +172,19 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 
 - 11.26.2026
 
+# M3 —— DSH 跟进与截图 UI
+
+- Enemy Missing 现在会把截图交给最新的活动 DSH 会话：插件注入 `sessions` 与
+  `agents`，监视新的 `capture_region` intent，并把 PNG 作为 image block 发送跟进消息。
+  插件加载时已有的 intent 会被跳过，重启 DSH 不会重放旧 ping。释放 Enemy Missing
+  还会把 DSH 窗口带到前台——必须在截图之后，否则截图里会出现 DSH 自己。
+
+- 两个截图扇区现在在停留 0.5 秒后显示双框并让轮盘变暗；一个
+  `capture_width` × `capture_height` 设置同时控制两处截图，On My Way 对截图的中心
+  一半做 OCR。
+
+- 11.27.2026
+
 # M2 —— 图片搜索
 
 - 补齐搜索档位：中间档现在同时打开文本搜索结果与图片搜索页，把截图放入剪贴板，并在新增的

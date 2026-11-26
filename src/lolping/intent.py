@@ -119,6 +119,22 @@ def capture_centered(
     return bool(canvas.save(str(destination), "PNG"))
 
 
+def crop_center_half(source: Path, destination: Path) -> bool:
+    """Crop the middle half of a screenshot (the OCR decision region)."""
+    from PyQt5.QtGui import QImage
+
+    image = QImage(str(source))
+    if image.isNull():
+        return False
+    width = max(1, image.width() // 2)
+    height = max(1, image.height() // 2)
+    left = (image.width() - width) // 2
+    top = (image.height() - height) // 2
+    cropped = image.copy(left, top, width, height)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return bool(cropped.save(str(destination), "PNG"))
+
+
 def capture_region(screen, rect: tuple[int, int, int, int], destination: Path) -> bool:
     """Grab a screen region to ``destination``; ``False`` when unavailable."""
     if screen is None:

@@ -186,6 +186,10 @@ class OverlayWindow(QWidget):
         self._jarvis_ring_scale = 1.0
         self._search_frames_alpha = 0.0
         self._search_frames_hold = False
+        self._frame_dwell_index = -1
+        self._frame_dwell_since = 0.0
+        self._frames_name = ""
+        self._frames_action = ""
         # Continuous clock: the rings keep turning between openings and while
         # the cursor idles in the dead zone.
         self._jarvis_born = time.perf_counter()
@@ -310,6 +314,10 @@ class OverlayWindow(QWidget):
         self._jarvis_from = None
         self._search_frames_alpha = 0.0
         self._search_frames_hold = False
+        self._frame_dwell_index = -1
+        self._frame_dwell_since = 0.0
+        self._frames_name = ""
+        self._frames_action = ""
         if str(self._config.theme).lower() == "jarvis":
             # Capture before show(): the overlay is still hidden, so the grab is
             # the desktop that the glass will sit on.
@@ -812,16 +820,28 @@ class OverlayWindow(QWidget):
         )
 
     # ------------------------------------------------- search frames
-    def _search_sector_active(self) -> bool:
-        """True while the hovered slice is the injected search action."""
+    def _capture_sector_active(self) -> int:
+        """Hovered slice index when it injects a capture action, else -1."""
         if not bool(getattr(self._config, "dsh_mode", False)):
-            return False
+            return -1
         if not (0 <= self._hover < self._count):
-            return False
-        return actions.sector_action(self._sector_name(self._hover)) == actions.OPEN_SEARCH
+            return -1
+        action = actions.sector_action(self._sector_name(self._hover))
+        if action in (actions.OPEN_SEARCH, actions.CAPTURE_REGION):
+            return self._hover
+        return -1
 
     def _advance_search_frames(self, dt: float) -> None:
-        target = 1.0 if (self._search_frames_hold or self._search_sector_active()) else 0.0
+        hovered = self._capture_sector_active()
+        now = time.perf_counter()
+        if hovered != self._frame_dwell_index:
+            self._frame_dwell_index = hovered
+            self._frame_dwell_since = now
+        dwelling = hovered >= 0 and (now - self._frame_dwell_since) >= 0.5
+        if dwelling:
+            self._frames_name = self._sector_name(hovered)
+            self._frames_action = actions.sector_action(self._frames_name) or ""
+        target = 1.0 if (self._search_frames_hold or dwelling) else 0.0
         alpha = self._search_frames_alpha
         if target > alpha:
             alpha = min(target, alpha + dt / _SEARCH_FADE_IN)
@@ -851,8 +871,11 @@ class OverlayWindow(QWidget):
             return
         centre = self.mapFromGlobal(self._center)
         cx, cy = float(centre.x()), float(centre.y())
-        capture_w, capture_h = _SEARCH_CAPTURE
+        capture_w = max(160, int(getattr(self._config, "capture_width", 640)))
+        capture_h = max(90, int(getattr(self._config, "capture_height", 360)))
         decide_w, decide_h = _SEARCH_DECIDE
+        decide_w = min(decide_w, capture_w)
+        decide_h = min(decide_h, capture_h)
         amber = QColor(255, 190, 96)
         white = QColor(232, 236, 244)
         painter.save()
@@ -890,16 +913,22 @@ class OverlayWindow(QWidget):
             # labels
             painter.setFont(QFont("Consolas", 10, QFont.Bold))
             painter.setPen(QColor(232, 236, 244, 235))
-            painter.drawText(QPointF(outer.left() + 8, outer.top() - 8),
-                             "CAPTURE  640 x 360")
+            painter.drawText(
+                QPointF(outer.left() + 8, outer.top() - 8),
+                f"CAPTURE  {capture_w} x {capture_h}",
+            )
             painter.setFont(QFont("Consolas", 8, QFont.Bold))
             painter.setPen(QColor(255, 214, 145, 255))
-            painter.drawText(QPointF(inner.left() + 6, inner.top() - 6),
-                             "DECIDE  320 x 180  ·  OCR")
+            inner_label = (
+                "DECIDE  {} x {}  ·  OCR".format(decide_w, decide_h)
+                if self._frames_action == actions.OPEN_SEARCH
+                else "DETAIL  {} x {}".format(decide_w, decide_h)
+            )
+            painter.drawText(QPointF(inner.left() + 6, inner.top() - 6), inner_label)
             painter.setFont(QFont("Consolas", 9, QFont.Bold))
             painter.setPen(QColor(255, 210, 140, 230))
-            painter.drawText(QPointF(cx - 78, outer.bottom() + 24),
-                             "ON MY WAY  ·  RELEASE TO CAPTURE")
+            caption = (self._frames_name or "CAPTURE").upper() + "  ·  RELEASE TO CAPTURE"
+            painter.drawText(QPointF(cx - 90, outer.bottom() + 24), caption)
         finally:
             painter.restore()
 

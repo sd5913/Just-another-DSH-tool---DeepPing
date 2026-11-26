@@ -116,6 +116,9 @@ class Config:
     dsh_mode: bool = False
     #: Paste the captured screenshot into the image-search tab (M2 search).
     dsh_auto_paste: bool = True
+    #: Screenshot size (logical px) shared by both injected capture actions.
+    capture_width: int = 640
+    capture_height: int = 360
     #: Night mode for the settings window.
     settings_night_mode: bool = False
 
@@ -189,6 +192,12 @@ class Config:
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
         config.dsh_auto_paste = _flag(
             data.get("dsh_auto_paste"), config.dsh_auto_paste
+        )
+        config.capture_width = int(
+            _number(data.get("capture_width"), 160, 1920, config.capture_width)
+        )
+        config.capture_height = int(
+            _number(data.get("capture_height"), 90, 1080, config.capture_height)
         )
         config.settings_night_mode = _flag(
             data.get("settings_night_mode"), config.settings_night_mode

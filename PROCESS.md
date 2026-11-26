@@ -173,6 +173,21 @@ For more details during development, check out the docs.
 
 - 11.26.2026
 
+# M3 - DSH follow-up and capture UI
+
+- Enemy Missing now hands its screenshot to the newest live DSH session: the
+  bundle injects `sessions` + `agents`, watches new `capture_region` intents,
+  and sends a follow-up message with the PNG as an image block. Existing
+  intents are skipped on load so restarting DSH does not replay old pings.
+  Releasing Enemy Missing also raises the DSH window, after the screenshot
+  is taken (never before, or the capture would contain DSH itself).
+
+- Both capture slices now show the frame pair after a 0.5 s dwell and dim the
+  wheel; one `capture_width` x `capture_height` setting drives both
+  screenshots, and On My Way OCRs the centre half of that capture.
+
+- 11.27.2026
+
 # M2 - image search
 
 - Finished the search tiers: the middle band now opens the text result **and** the
