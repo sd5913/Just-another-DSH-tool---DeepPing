@@ -169,6 +169,6 @@ For more details during development, check out the docs.
 - Added the **DSH bundle skeleton** `plugin/lolping-intents` (bundle manifest, patch, locale, icon, `lolping_intents` tool, log tailer, Node tests). It is read-only and still a skeleton: no automatic agent turn and no result write-back.
 
 - Packaged v0.4.0 with Python 3.12.10 and PyInstaller 6.22.3: `release/lolping-0.4.0-win64.zip` (36.7 MB, sha256 `dd80f3b4e669...e66d3a`). The build ran the test suite, the bilingual check and a frozen offscreen self-test before zipping; the zip is committed because this machine still has no release-asset tooling.
-- Moved the project to the new repository `SDfno3_1206`; the old `SDfno3_1101` remote is kept as `old-origin`. 235 tests and the bilingual check pass at this tag.
+- Moved the project to its final repository `Just-another-DSH-tool---DeepPing` (earlier homes: `SDfno3_1206` and `SDfno3_1101`) and published **v0.4.0** as a GitHub Release with the Windows zip attached. The previous remotes stay configured as `sdfno3_1206` and `old-origin`. 238 tests and the bilingual check pass.
 
 - 11.26.2026

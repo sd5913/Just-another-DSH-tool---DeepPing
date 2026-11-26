@@ -29,6 +29,7 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 exe 未签名，Windows SmartScreen 可能要求确认。
 
 - [下载 lolping-0.4.0-win64.zip](release/lolping-0.4.0-win64.zip)
+- [GitHub Release v0.4.0](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.4.0)
 
 
 

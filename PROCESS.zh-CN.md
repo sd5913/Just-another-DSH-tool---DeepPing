@@ -168,6 +168,6 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 新增 **DSH 插件骨架** `plugin/lolping-intents`（bundle manifest、patch、locale、图标、`lolping_intents` 工具、日志 tailer、Node 测试）。它只读，且仍是骨架：不会自动发起 agent 回合，也不写回结果。
 
 - 用 Python 3.12.10 与 PyInstaller 6.22.3 打出 v0.4.0 包：`release/lolping-0.4.0-win64.zip`（36.7 MB，sha256 `dd80f3b4e669...e66d3a`）。打包前跑了测试套件、双语检查与冻结版无界面自检；仓库直接提交 zip，因为这台机器仍没有 release asset 工具。
-- 项目迁移到新仓库 `SDfno3_1206`；旧仓库 `SDfno3_1101` 保留为 `old-origin`。该 tag 下 235 项测试与双语检查均通过。
+- 项目迁移到最终仓库 `Just-another-DSH-tool---DeepPing`（更早的仓库：`SDfno3_1206`、`SDfno3_1101`），并把 **v0.4.0** 作为 GitHub Release 发布、附上 Windows zip。旧仓库仍保留为 `sdfno3_1206` 与 `old-origin`。238 项测试与双语检查均通过。
 
 - 11.26.2026
