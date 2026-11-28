@@ -615,10 +615,6 @@ class OverlayWindow(QWidget):
             self._timer.start()
         self.update()
 
-    def last_choice(self) -> str:
-        """Session choice recorded by the last Enemy Missing commit."""
-        return self._last_choice
-
     def is_open(self) -> bool:
         return self._open
 
@@ -1789,6 +1785,21 @@ class OverlayManager(QObject):
         if name is None:
             self._active = None
         return name
+
+    def escape_choice(self) -> bool:
+        """Let the active wheel leave its secondary options (True if it did)."""
+        active = self._active
+        if active is None:
+            return False
+        try:
+            return bool(active.escape_choice())
+        except RuntimeError:  # pragma: no cover - window died
+            self._active = None
+            return False
+
+    def last_choice(self) -> str:
+        """Session choice recorded by the last Enemy Missing commit."""
+        return self._last_choice
 
     def is_open(self) -> bool:
         if self._active is None:

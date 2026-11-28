@@ -135,6 +135,22 @@ class TestLabelCache(unittest.TestCase):
         self.assertEqual(len(renderer._glyphs), after_first)
 
 
+class TestManagerAccessors(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = QApplication.instance() or QApplication([])
+
+    def test_manager_exposes_choice_api(self) -> None:
+        from lolping.config import Config
+        from lolping.overlay import OverlayManager
+
+        manager = OverlayManager(Config())
+        try:
+            self.assertEqual(manager.last_choice(), "")
+            self.assertFalse(manager.escape_choice())
+        finally:
+            manager.shutdown()
+
+
 class TestSearchFrames(unittest.TestCase):
     def setUp(self) -> None:
         self.app = QApplication.instance() or QApplication([])
