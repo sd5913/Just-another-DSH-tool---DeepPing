@@ -179,6 +179,32 @@ class TestSearchFrames(unittest.TestCase):
         self.assertEqual(name, "Enemy Missing")
         self.assertEqual(self.window.last_session_choice, "new")
 
+    def test_commit_clears_the_choice_and_the_frames(self) -> None:
+        import time as _time
+
+        self.window._open = True
+        self.window._opened_at = _time.perf_counter() - 1.0
+        self.window._choice_active = True
+        self.window._choice_sector = 4
+        self.window._search_frames_alpha = 1.0
+        self.window.commit()
+        self.assertFalse(self.window._choice_active)
+        self.assertEqual(self.window._search_frames_alpha, 0.0)
+
+    def test_escape_leaves_the_choice_but_keeps_the_wheel(self) -> None:
+        import time as _time
+
+        self.window._open = True
+        self.window._opened_at = _time.perf_counter() - 1.0
+        self.window._choice_active = True
+        self.window._choice_sector = 4
+        self.window._jarvis_mode = "focus"
+        self.assertTrue(self.window.escape_choice())
+        self.assertFalse(self.window._choice_active)
+        self.assertTrue(self.window.is_open())
+        self.assertEqual(self.window._jarvis_mode, "restore")
+        self.assertFalse(self.window.escape_choice())
+
     def test_enemy_missing_also_activates_the_frames(self) -> None:
         import time
 

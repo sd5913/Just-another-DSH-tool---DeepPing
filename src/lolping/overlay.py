@@ -525,7 +525,15 @@ class OverlayWindow(QWidget):
         index = self._hovered_sector()
         if self._choice_active and self._choice_sector >= 0:
             index = self._choice_sector
+            hit = self._choice_at(self._local_cursor())
+            if hit:
+                self._choice_hover = hit
             self.last_session_choice = self._choice_hover or "current"
+            self._choice_active = False
+            self._choice_sector = -1
+            self._choice_hover = ""
+            self._search_frames_alpha = 0.0
+            self._search_frames_hold = False
         if index < 0:
             # No slice: either the user clicked in place (basic ping, like the
             # reference tool's "Alt + click places a ping") or released inside
@@ -698,6 +706,9 @@ class OverlayWindow(QWidget):
         self._marks.clear()
         self._search_frames_hold = False
         self._search_frames_alpha = 0.0
+        self._choice_active = False
+        self._choice_sector = -1
+        self._choice_hover = ""
         self._release_pointer_capture()
         callback = getattr(self, "_hidden_callback", None)
         if callback is not None:
@@ -967,6 +978,23 @@ class OverlayWindow(QWidget):
         finally:
             painter.restore()
 
+    def escape_choice(self) -> bool:
+        """Leave the secondary options but keep the wheel open.
+
+        Returns True when there was a choice panel to leave; a second right
+        click then reaches the normal cancel path.
+        """
+        if not self._choice_active:
+            return False
+        self._choice_active = False
+        self._choice_sector = -1
+        self._choice_hover = ""
+        self._choice_since = 0.0
+        if self._open and self._jarvis_mode == "focus":
+            self._jarvis_start_restore(time.perf_counter())
+        self.update()
+        return True
+
     def _local_cursor(self) -> QPointF:
         point = self.mapFromGlobal(QCursor.pos())
         return QPointF(float(point.x()), float(point.y()))
@@ -990,7 +1018,7 @@ class OverlayWindow(QWidget):
 
     def _paint_session_choices(self, painter: QPainter) -> None:
         """Two full-opacity session options, extended from the wheel centre."""
-        if not self._choice_active:
+        if not self._open or not self._choice_active:
             return
         centre = self.mapFromGlobal(self._center)
         cx, cy = float(centre.x()), float(centre.y())
@@ -1096,6 +1124,11 @@ class OverlayWindow(QWidget):
 
     def _jarvis_advance(self, now: float, dt: float) -> None:
         """Movement clock: turns while idle, pauses during the drag shrink."""
+        if self._choice_active:
+            # Secondary session options own the interaction now: freeze all
+            # rotation until the user picks, exits or cancels.
+            self._jarvis_last = now
+            return
         if self._jarvis_mode in ("open", "restore", "commit", "cancel"):
             self._jarvis_rot = [
                 (rot + speed * dt) % 360.0
