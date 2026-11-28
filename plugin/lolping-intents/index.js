@@ -11,7 +11,6 @@
  * on the desktop side of the cursor.
  */
 
-import { createUserMessage } from "@deepseek-ai/dsh-llm";
 import { readFileSync, statSync } from "node:fs";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
@@ -26,8 +25,8 @@ import {
 
 export const name = "lolping-intents";
 
-/** Services needed to register the tool and to wake the active agent. */
-export const inject = ["tools", "sessions", "agents"];
+/** Only the tool registry is required; the agent services are looked up softly. */
+export const inject = ["tools"];
 
 const INTENT_SCHEMA = {
   type: "object",
@@ -70,9 +69,12 @@ function followUpCapture(ctx, config, intent) {
   if (intent.action !== "capture_region") return;
   const path = intent.screenshot;
   if (!path || !path.length) return;
-  const session = pickLatestSession(ctx.sessions?.store);
+  const sessions = ctx.get?.("sessions");
+  const agents = ctx.get?.("agents");
+  if (!sessions || !agents) return;
+  const session = pickLatestSession(sessions.store);
   if (!session) return;
-  const agent = ctx.agents?.get?.(session.id);
+  const agent = agents.get?.(session.id);
   if (!agent || typeof agent.followup !== "function") return;
   let data;
   try {
@@ -81,20 +83,22 @@ function followUpCapture(ctx, config, intent) {
     console.warn("[lolping-intents] cannot read the capture:", error?.message ?? error);
     return;
   }
-  try {
-    agent.followup(
-      createUserMessage({
-        content: [
-          { type: "text", text: enemyMissingPrompt(intent) },
-          { type: "image", mimeType: "image/png", data },
-        ],
-        source: { kind: "user" },
-      }),
-    );
-    console.log("[lolping-intents] handed Enemy Missing to the active DSH session");
-  } catch (error) {
-    console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
-  }
+  import("@deepseek-ai/dsh-llm")
+    .then(({ createUserMessage }) => {
+      agent.followup(
+        createUserMessage({
+          content: [
+            { type: "text", text: enemyMissingPrompt(intent) },
+            { type: "image", mimeType: "image/png", data },
+          ],
+          source: { kind: "user" },
+        }),
+      );
+      console.log("[lolping-intents] handed Enemy Missing to the active DSH session");
+    })
+    .catch((error) => {
+      console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
+    });
 }
 
 export function apply(ctx, config = {}) {
