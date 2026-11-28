@@ -64,16 +64,24 @@ read pixels, so the model's own image tools stay in charge.
 
 ## Install
 
-Use DSH's bundle installer — do **not** hand-edit the profile's `package.json`
-or `cordis.patch.yml`:
+Install this package from a **tarball**, not from its directory. A directory
+install becomes a link/junction, and a linked package cannot resolve the
+packages shipped with DSH (`@deepseek-ai/dsh-tools`, `@deepseek-ai/dsh-llm`):
+the plugin then fails with `ERR_MODULE_NOT_FOUND` before `apply` runs, and no
+tool or watcher is registered even though the row is visible.
 
-1. DSH **Settings → Plugins → install bundle**, target the absolute path of
-   `plugin/lolping-intents`;
-2. or ask a DSH agent session to call `plugin_manager` with
-   `action: install_bundle` and that directory as `target`.
+```powershell
+# from the repository root
+node <dsh-runtime>\pnpm\bin\pnpm.cjs pack --pack-destination .\dist-plugin
+dsh plugin --profile desktop add .\dist-plugin\lolping-intents-0.1.0.tgz
+```
 
-The installer writes the profile manifest/patch and pnpm links the package.
+Then restart DSH. After changing the plugin source, re-pack and re-install the
+same way. Do not hand-edit the profile's `package.json` / `cordis.patch.yml`.
 After installation the row appears as **LoLPing intents**.
+
+The bundle installer (`plugin_manager` / Settings → Plugins) can also be used
+with the packed `.tgz`.
 
 ## Verify
 
