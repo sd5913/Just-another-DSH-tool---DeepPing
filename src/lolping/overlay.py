@@ -975,11 +975,11 @@ class OverlayWindow(QWidget):
         """(choice, rect) pairs for the two session options."""
         centre = self.mapFromGlobal(self._center)
         cx, cy = float(centre.x()), float(centre.y())
-        width, height = 168.0, 34.0
-        left = cx - 314.0
+        width, height = 172.0, 46.0
+        left = cx - 318.0
         return [
-            ("new", QRectF(left, cy - 82.0, width, height)),
-            ("current", QRectF(left, cy + 48.0, width, height)),
+            ("new", QRectF(left, cy - 90.0, width, height)),
+            ("current", QRectF(left, cy + 50.0, width, height)),
         ]
 
     def _choice_at(self, point: QPointF) -> str:
@@ -1017,7 +1017,7 @@ class OverlayWindow(QWidget):
                 label = "NEW SESSION" if choice == "new" else "CURRENT SESSION"
                 painter.setPen(white if hovered else QColor(214, 220, 230, 230))
                 painter.drawText(
-                    rect.adjusted(10, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, label
+                    rect.adjusted(10, 7, -8, 0), Qt.AlignTop | Qt.AlignLeft, label
                 )
                 painter.setFont(QFont("Consolas", 7))
                 painter.setPen(QColor(170, 176, 188, 210))
@@ -1027,7 +1027,7 @@ class OverlayWindow(QWidget):
                     else "reply in the active chat"
                 )
                 painter.drawText(
-                    rect.adjusted(10, 18, -8, 0), Qt.AlignTop | Qt.AlignLeft, hint
+                    rect.adjusted(10, 26, -8, -4), Qt.AlignTop | Qt.AlignLeft, hint
                 )
         finally:
             painter.restore()
