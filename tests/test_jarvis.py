@@ -5,7 +5,7 @@ from __future__ import annotations
 import time
 import unittest
 
-from PyQt5.QtCore import QPoint
+from PyQt5.QtCore import QPoint, QPointF
 from PyQt5.QtGui import QColor, QImage, QPainter
 from PyQt5.QtWidgets import QApplication
 
@@ -159,6 +159,25 @@ class TestSearchFrames(unittest.TestCase):
         self.assertGreater(self.window._search_frames_alpha, 0.0)
         self.window._advance_search_frames(0.5)
         self.assertAlmostEqual(self.window._search_frames_alpha, 1.0, places=3)
+
+    def test_session_choice_boxes_are_hit_testable(self) -> None:
+        rects = self.window._choice_rects()
+        self.assertEqual([name for name, _ in rects], ["new", "current"])
+        for name, rect in rects:
+            self.assertEqual(self.window._choice_at(rect.center()), name)
+        self.assertEqual(self.window._choice_at(QPointF(5.0, 5.0)), "")
+
+    def test_commit_records_the_hovered_session_choice(self) -> None:
+        import time as _time
+
+        self.window._open = True
+        self.window._opened_at = _time.perf_counter() - 1.0
+        self.window._choice_active = True
+        self.window._choice_sector = 4  # Enemy Missing
+        self.window._choice_hover = "new"
+        name = self.window.commit()
+        self.assertEqual(name, "Enemy Missing")
+        self.assertEqual(self.window.last_session_choice, "new")
 
     def test_enemy_missing_also_activates_the_frames(self) -> None:
         import time

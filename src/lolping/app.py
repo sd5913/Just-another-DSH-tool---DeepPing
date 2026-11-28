@@ -342,10 +342,12 @@ class PingApp:
         self._append_ping(name, point)
         if self._tray.isVisible():
             self._tray.setToolTip(f"lolping \u2014 last ping: {name}")
-        self._dsh_after_commit(name, point)
+        self._dsh_after_commit(name, point, self._overlay.last_choice())
 
     # ------------------------------------------------------------------ dsh
-    def _dsh_after_commit(self, name: str, point: QPoint) -> None:
+    def _dsh_after_commit(
+        self, name: str, point: QPoint, session_choice: str = ""
+    ) -> None:
         """Emit an intent / open a page when the slice has an injected action."""
         if not bool(getattr(self._config, "dsh_mode", False)):
             return
@@ -363,7 +365,7 @@ class PingApp:
             return
         # Region capture: wait for the ring animation, then hide the overlay,
         # let the compositor settle, and grab the region underneath.
-        self._pending_dsh = (name, QPoint(point))
+        self._pending_dsh = (name, QPoint(point), session_choice or "current")
         QTimer.singleShot(dsh_delay_ms(self._config), self._begin_dsh_capture)
 
     def _dsh_open_search(self, name: str, point: QPoint) -> None:
@@ -509,6 +511,7 @@ class PingApp:
         text: str = "",
         score: int = 0,
         mode: str = "",
+        session: str = "",
     ) -> None:
         record = intent.make_record(
             sector=self._sector_index(name),
@@ -521,6 +524,7 @@ class PingApp:
             text=text,
             score=score,
             mode=mode,
+            session=session,
         )
         try:
             path = intent.append_intent(record)
@@ -534,7 +538,7 @@ class PingApp:
         self._pending_dsh = None
         if not pending:
             return
-        name, point = pending
+        name, point, session_choice = pending
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         if screen is None:
             return
@@ -553,6 +557,7 @@ class PingApp:
             name, point, actions.CAPTURE_REGION,
             region=region,
             screenshot=str(destination) if saved else "",
+            session=session_choice,
         )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.

@@ -190,6 +190,11 @@ class OverlayWindow(QWidget):
         self._frame_dwell_since = 0.0
         self._frames_name = ""
         self._frames_action = ""
+        self._choice_sector = -1
+        self._choice_active = False
+        self._choice_since = 0.0
+        self._choice_hover = ""
+        self.last_session_choice = ""
         # Continuous clock: the rings keep turning between openings and while
         # the cursor idles in the dead zone.
         self._jarvis_born = time.perf_counter()
@@ -318,6 +323,11 @@ class OverlayWindow(QWidget):
         self._frame_dwell_since = 0.0
         self._frames_name = ""
         self._frames_action = ""
+        self._choice_sector = -1
+        self._choice_active = False
+        self._choice_since = 0.0
+        self._choice_hover = ""
+        self.last_session_choice = ""
         if str(self._config.theme).lower() == "jarvis":
             # Capture before show(): the overlay is still hidden, so the grab is
             # the desktop that the glass will sit on.
@@ -513,6 +523,9 @@ class OverlayWindow(QWidget):
         if not self._open:
             return None
         index = self._hovered_sector()
+        if self._choice_active and self._choice_sector >= 0:
+            index = self._choice_sector
+            self.last_session_choice = self._choice_hover or "current"
         if index < 0:
             # No slice: either the user clicked in place (basic ping, like the
             # reference tool's "Alt + click places a ping") or released inside
@@ -582,6 +595,10 @@ class OverlayWindow(QWidget):
             self._last_tick = time.perf_counter()
             self._timer.start()
         self.update()
+
+    def last_choice(self) -> str:
+        """Session choice recorded by the last Enemy Missing commit."""
+        return self._last_choice
 
     def is_open(self) -> bool:
         return self._open
@@ -838,10 +855,28 @@ class OverlayWindow(QWidget):
             self._frame_dwell_index = hovered
             self._frame_dwell_since = now
         dwelling = hovered >= 0 and (now - self._frame_dwell_since) >= 0.5
-        if dwelling:
-            self._frames_name = self._sector_name(hovered)
-            self._frames_action = actions.sector_action(self._frames_name) or ""
-        target = 1.0 if (self._search_frames_hold or dwelling) else 0.0
+        if self._choice_active:
+            self._choice_hover = self._choice_at(self._local_cursor())
+            target = 1.0
+        else:
+            if dwelling:
+                self._frames_name = self._sector_name(hovered)
+                self._frames_action = actions.sector_action(self._frames_name) or ""
+            capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
+            if capture:
+                if self._choice_sector != hovered:
+                    self._choice_sector = hovered
+                    self._choice_since = now
+                    self._choice_hover = ""
+                if dwelling and (now - self._choice_since) >= 0.5:
+                    self._choice_active = True
+                    self._choice_since = now
+                    self._choice_hover = self._choice_at(self._local_cursor())
+            else:
+                self._choice_sector = -1
+                self._choice_since = 0.0
+                self._choice_hover = ""
+            target = 1.0 if (self._search_frames_hold or dwelling) else 0.0
         alpha = self._search_frames_alpha
         if target > alpha:
             alpha = min(target, alpha + dt / _SEARCH_FADE_IN)
@@ -929,6 +964,71 @@ class OverlayWindow(QWidget):
             painter.setPen(QColor(255, 210, 140, 230))
             caption = (self._frames_name or "CAPTURE").upper() + "  ·  RELEASE TO CAPTURE"
             painter.drawText(QPointF(cx - 90, outer.bottom() + 24), caption)
+        finally:
+            painter.restore()
+
+    def _local_cursor(self) -> QPointF:
+        point = self.mapFromGlobal(QCursor.pos())
+        return QPointF(float(point.x()), float(point.y()))
+
+    def _choice_rects(self) -> list[tuple[str, QRectF]]:
+        """(choice, rect) pairs for the two session options."""
+        centre = self.mapFromGlobal(self._center)
+        cx, cy = float(centre.x()), float(centre.y())
+        width, height = 168.0, 34.0
+        left = cx - 314.0
+        return [
+            ("new", QRectF(left, cy - 82.0, width, height)),
+            ("current", QRectF(left, cy + 48.0, width, height)),
+        ]
+
+    def _choice_at(self, point: QPointF) -> str:
+        for choice, rect in self._choice_rects():
+            if rect.contains(point):
+                return choice
+        return ""
+
+    def _paint_session_choices(self, painter: QPainter) -> None:
+        """Two full-opacity session options, extended from the wheel centre."""
+        if not self._choice_active:
+            return
+        centre = self.mapFromGlobal(self._center)
+        cx, cy = float(centre.x()), float(centre.y())
+        amber = QColor(255, 190, 96)
+        white = QColor(236, 240, 246)
+        painter.save()
+        try:
+            painter.setOpacity(1.0)
+            for choice, rect in self._choice_rects():
+                mid_y = rect.center().y()
+                painter.setPen(QPen(QColor(255, 190, 96, 190), 1.4))
+                painter.drawLine(QPointF(cx - 46.0, cy), QPointF(cx - 46.0, mid_y))
+                painter.drawLine(QPointF(cx - 46.0, mid_y), QPointF(rect.right(), mid_y))
+                hovered = choice == self._choice_hover
+                painter.setBrush(
+                    QColor(10, 11, 13, 235) if hovered else QColor(8, 9, 10, 150)
+                )
+                painter.setPen(
+                    QPen(amber if hovered else QColor(150, 120, 70, 220),
+                         2.0 if hovered else 1.2)
+                )
+                painter.drawRoundedRect(rect, 4.0, 4.0)
+                painter.setFont(QFont("Consolas", 10, QFont.Bold))
+                label = "NEW SESSION" if choice == "new" else "CURRENT SESSION"
+                painter.setPen(white if hovered else QColor(214, 220, 230, 230))
+                painter.drawText(
+                    rect.adjusted(10, 0, -8, 0), Qt.AlignVCenter | Qt.AlignLeft, label
+                )
+                painter.setFont(QFont("Consolas", 7))
+                painter.setPen(QColor(170, 176, 188, 210))
+                hint = (
+                    "start a fresh DSH chat"
+                    if choice == "new"
+                    else "reply in the active chat"
+                )
+                painter.drawText(
+                    rect.adjusted(10, 18, -8, 0), Qt.AlignTop | Qt.AlignLeft, hint
+                )
         finally:
             painter.restore()
 
@@ -1176,6 +1276,7 @@ class OverlayWindow(QWidget):
                 )
             if frames > 0.01:
                 self._paint_search_frames(painter, now)
+            self._paint_session_choices(painter)
             if self._marks:
                 for mark in self._marks:
                     self._paint_mark(painter, mark, now)
@@ -1442,6 +1543,7 @@ class OverlayManager(QObject):
         self._windows: dict[tuple[str, int], OverlayWindow] = {}
         self._centres: dict[OverlayWindow, QPoint] = {}
         self._active: OverlayWindow | None = None
+        self._last_choice = ""
         self._app: QGuiApplication | None = None
 
         application = QGuiApplication.instance()
@@ -1737,6 +1839,7 @@ class OverlayManager(QObject):
     def _relay_committed(self, window: OverlayWindow, name: str) -> None:
         centre = self._centres.get(window)
         centre = QPoint(centre) if centre is not None else QPoint()
+        self._last_choice = str(getattr(window, "last_session_choice", "") or "")
         if self._active is window:
             self._active = None
         self.committed.emit(str(name), centre)
