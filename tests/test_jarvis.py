@@ -191,6 +191,34 @@ class TestSearchFrames(unittest.TestCase):
         self.assertFalse(self.window._choice_active)
         self.assertEqual(self.window._search_frames_alpha, 0.0)
 
+    def test_frames_freeze_the_rings(self) -> None:
+        import time as _time
+
+        self.window._jarvis_mode = "open"
+        self.window._search_frames_alpha = 0.5
+        before = list(self.window._jarvis_rot)
+        self.window._jarvis_advance(_time.perf_counter(), 0.1)
+        self.assertEqual(self.window._jarvis_rot, before)
+
+    def test_committing_on_my_way_clears_the_frames(self) -> None:
+        import time as _time
+
+        self.window._open = True
+        self.window._opened_at = _time.perf_counter() - 1.0
+        self.window._hover = 0  # On My Way
+        self.window._hovered_sector = lambda: 0
+        self.window._search_frames_alpha = 1.0
+        name = self.window.commit()
+        self.assertEqual(name, "On My Way")
+        self.assertEqual(self.window._search_frames_alpha, 0.0)
+
+    def test_cancel_clears_the_choice(self) -> None:
+        self.window._open = True
+        self.window._choice_active = True
+        self.window._choice_sector = 4
+        self.window.cancel()
+        self.assertFalse(self.window._choice_active)
+
     def test_escape_leaves_the_choice_but_keeps_the_wheel(self) -> None:
         import time as _time
 

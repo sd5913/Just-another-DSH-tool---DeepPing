@@ -509,6 +509,10 @@ class OverlayWindow(QWidget):
         self._open = False
         self._hover = -1
         self._weights = [0.0] * self._count
+        self._choice_active = False
+        self._choice_sector = -1
+        self._choice_hover = ""
+        self._search_frames_hold = False
         self._release_pointer_capture()
         self._jarvis_start_cancel(time.perf_counter())
         self.cancelled.emit()
@@ -556,6 +560,13 @@ class OverlayWindow(QWidget):
         # Drop the burst first so the window stays busy animating it, then clear
         # the wheel state and repaint once so the wheel vanishes immediately.
         self.add_mark(name, centre, index)
+        # A committed wheel must not leave frames/choice state alive: they
+        # blocked the idle transition and left a stuck overlay behind.
+        self._choice_active = False
+        self._choice_sector = -1
+        self._choice_hover = ""
+        self._search_frames_alpha = 0.0
+        self._search_frames_hold = False
         self._open = False
         self._hover = -1
         self._weights = [0.0] * self._count
@@ -990,6 +1001,10 @@ class OverlayWindow(QWidget):
         self._choice_sector = -1
         self._choice_hover = ""
         self._choice_since = 0.0
+        self._search_frames_alpha = 0.0
+        self._search_frames_hold = False
+        self._frame_dwell_index = -1
+        self._frame_dwell_since = 0.0
         if self._open and self._jarvis_mode == "focus":
             self._jarvis_start_restore(time.perf_counter())
         self.update()
@@ -1124,12 +1139,8 @@ class OverlayWindow(QWidget):
 
     def _jarvis_advance(self, now: float, dt: float) -> None:
         """Movement clock: turns while idle, pauses during the drag shrink."""
-        if self._choice_active:
-            # Secondary session options own the interaction now: freeze all
-            # rotation until the user picks, exits or cancels.
-            self._jarvis_last = now
-            return
-        if self._jarvis_mode in ("open", "restore", "commit", "cancel"):
+        frozen = self._choice_active or self._search_frames_alpha > 0.02
+        if not frozen and self._jarvis_mode in ("open", "restore", "commit", "cancel"):
             self._jarvis_rot = [
                 (rot + speed * dt) % 360.0
                 for rot, speed in zip(self._jarvis_rot, _JARVIS_SPEEDS)

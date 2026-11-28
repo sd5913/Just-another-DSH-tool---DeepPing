@@ -329,6 +329,9 @@ class PingApp:
             self._play("cancel")
 
     def _on_other_click(self, x: int, y: int) -> None:
+        if self._overlay.is_open() and self._overlay.escape_choice():
+            log.debug("left the secondary session options with a right click")
+            return
         if self._overlay.is_open():
             log.debug("wheel cancelled by an extra click at (%s, %s)", x, y)
             self._watcher.disarm()
