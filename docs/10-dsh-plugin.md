@@ -95,7 +95,10 @@ sends the screenshot to the most recently created live DSH session:
 - it builds a user message with a short prompt plus the PNG as an image content
   block (`createUserMessage`) and calls `agent.followup`, which wakes the agent;
 - intents already in the log before the plugin loads are skipped, so restarting
-  DSH does not replay old pings.
+  DSH does not replay old pings;
+- Enemy Missing intents also carry `session: "new" | "current"` from the two
+  choice boxes. Until a real new-session API is wired, `new` still posts to the
+  newest live session and the prompt says the new session could not be started.
 
 This is a heuristic: the "active" session is the newest live one, not necessarily
 the chat tab in front. Replies stay in the DSH session; there is no result

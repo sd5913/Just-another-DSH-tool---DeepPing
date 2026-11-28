@@ -198,3 +198,23 @@ For more details during development, check out the docs.
   "press Ctrl+V in the image-search tab".
 
 - 11.27.2026
+
+# M4 - Enemy Missing session choice
+
+- While Enemy Missing is dwelled the rings settle and two full-opacity options
+  extend from the centre: NEW SESSION / CURRENT SESSION. The wheel stays dimmed,
+  the options do not. Hovering and releasing picks one; releasing outside the
+  boxes keeps the current session. The choice is stored as `session` in the
+  intent. The plugin still posts to the newest live session for both values
+  until the DSH new-session API is wired.
+
+- Selecting an option used to leave the overlay stuck: the commit cleared the
+  wheel but not the choice/alpha state, so the animation never went idle. The
+  choice state and frame alpha are now reset on commit and on hide, and the
+  choice panel is only painted while the wheel is open.
+
+- The rings are frozen while the options are visible. A right-click leaves the
+  options and restores the rings; a second right-click reaches the normal cancel
+  path. Both branches are covered by tests.
+
+- 11.28.2026

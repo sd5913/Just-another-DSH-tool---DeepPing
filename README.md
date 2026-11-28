@@ -62,9 +62,13 @@ may ask for confirmation.
   dimmed and cannot be selected. Injected slices are **Enemy Missing** (region
   capture) and **On My Way** (screen search). Holding either slice for 0.5 s
   shows the capture frame and the detail/OCR frame and dims the wheel; both use
-  one configurable screenshot size. Releasing Enemy Missing also brings the DSH
-  window forward and the optional DSH bundle wakes the newest live session with
-  the captured image.
+  one configurable screenshot size. While Enemy Missing is dwelled, two
+  full-opacity options slide out after the rings settle: **NEW SESSION** and
+  **CURRENT SESSION** (hover one and release; releasing outside keeps the
+  current session). The rings freeze while the options are up; right-click
+  leaves the options and resumes the rings, and a second right-click cancels
+  the wheel. Releasing Enemy Missing also brings the DSH window forward and the
+  optional DSH bundle wakes the newest live session with the captured image.
 - **Intent pipeline**: every injected commit appends one JSON line to
   `%APPDATA%\lolping-desktop\intents.jsonl`; a capture also saves a 640x360 PNG
   under `regions/`.
