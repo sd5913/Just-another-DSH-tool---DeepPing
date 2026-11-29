@@ -11,7 +11,7 @@
 遥测）。它只是一个普通的桌面叠加层：在鼠标位置画一个半透明轮盘，并把用户选中的标记记录
 到本地 JSONL 文件。唯一可能触发的网络行为是刻意的、由用户发起的：DSH 模式下提交
 On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由浏览器发出，而不是 lolping；
-可选的 DSH 插件也只读取本地意图文件。
+可选的 DSH 插件只读取本地意图文件，并把截图交给 DSH agent；agent 的模型流量属于 DSH，不属于 lolping。
 
 本项目不附带任何第三方美术或音频资源。扇区图标是 `src/lolping/assets.py` 里用
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
@@ -21,6 +21,8 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；lolping 自身不建立网络连接（搜索由默认浏览器完成）
+- 最新发布：**v0.4.0**。`main` 上还包含发布后的 M2–M4 工作（图片搜索双页、
+  DSH 自动跟进、Enemy Missing 会话选择），尚未打包。
 ## 下载
 
 **Windows v0.4.0** —— `lolping-0.4.0-win64.zip`，36.7 MB，SHA-256
@@ -52,7 +54,9 @@ exe 未签名，Windows SmartScreen 可能要求确认。
   Enemy Missing 时，三环停稳后会从圆心伸出两个全透明选项：**NEW SESSION** 与
   **CURRENT SESSION**（悬停后松开选择，移出后松开保持当前会话）。选项显示期间
   三环完全冻结；右键先退出选项并恢复环运动，再按一次右键才取消整次轮盘。释放
-  Enemy Missing 还会把 DSH 窗口带到前台，可选的 DSH 插件会用截图唤醒最新的活动会话。
+  Enemy Missing 会把 DSH 窗口带到前台，可选的 DSH 插件会投递截图：
+  **CURRENT SESSION** 发到当前聊天，**NEW SESSION** 会按 Ctrl+N（DSH 的快捷键）
+  新建会话，等新会话出现后再投递。
 - **意图管线**：每次注入扇区的提交都会向
   `%APPDATA%\lolping-desktop\intents.jsonl` 追加一行 JSON；截图动作还会在 `regions/`
   下保存一张 640×360 PNG。
@@ -69,8 +73,10 @@ exe 未签名，Windows SmartScreen 可能要求确认。
   显示在光标所在屏幕；单实例运行。
 - 托盘菜单（设置、标记历史、配置目录、暂停/恢复、退出）、本地 JSONL 日志与可选的延迟
   测量模式；配置读取容错。
-- **DSH 插件骨架** `plugin/lolping-intents`：把意图日志暴露为 `lolping_intents` 工具并
-  跟踪新记录，agent 可以读取截图。
+- **DSH 插件** `plugin/lolping-intents`：把意图日志暴露为 `lolping_intents` 工具并跟踪
+  新记录，同时把 Enemy Missing 截图作为持久附件交给当前活动的 DSH 会话。请用
+  **tarball** 安装（目录 link 无法解析 DSH 自带包，会静默加载失败；见
+  `docs/10-dsh-plugin.md`）。
 
 ## 快速开始
 
@@ -173,8 +179,9 @@ python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
   打断上一个。对于短音效而言这是刻意的取舍，不是缺陷。
 - **图片搜索。** 图片搜索页依赖浏览器接受粘贴的截图（Google Lens 可以）。如果关闭了
   自动粘贴，或浏览器没有获得焦点，请在图片搜索页手动按 Ctrl+V。
-- **DSH 插件。** `plugin/lolping-intents` 只是骨架：把意图日志暴露为工具，但还不会
-  自动发起 agent 回合，也不写回结果；请通过 DSH bundle installer 安装。
+- **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
+  link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
+  新建会话，也不写回结果。
 - **范围。** 仅支持 Windows；v0.4.0 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 

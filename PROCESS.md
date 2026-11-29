@@ -218,3 +218,89 @@ For more details during development, check out the docs.
   path. Both branches are covered by tests.
 
 - 11.28.2026
+
+# Plugin poisoning incident (2026-11-29)
+
+- lolping-intents 0.1.0 pushed a raw image block
+  (`{ type: "image", mimeType: "image/png", data: "<base64>" }`) into the session
+  before an Enemy Missing capture. DSH only accepts image blocks that carry a
+  durable `attachment` reference. The DeepSeek adapter read
+  `block.attachment.attachmentId` in `prepareImages`, hit `TypeError`, and the
+  error was wrapped as the misleading "DeepSeek Messages transport failed"
+  (TRANSPORT) with five retries.
+- The malformed blocks were persisted in the session history, so the affected
+  conversation failed every turn after 12:28, including plain-text messages; a
+  second conversation was poisoned by a stale 0.1.0 watcher before the process
+  was restarted.
+- 0.1.1 fixes the payload: it admits the PNG through the Host attachment service
+  (`attachments.admitPromptContent`) and sends `{ type: "image", attachment }`;
+  when the service is unavailable it falls back to text plus the screenshot path.
+  It also targets the current session.
+- Installation changed to a packed tarball: a directory install becomes a link,
+  and a linked plugin cannot resolve shipped packages such as
+  `@deepseek-ai/dsh-tools` (ERR_MODULE_NOT_FOUND before `apply`, row visible but
+  plugin dead). HMR never unloads old watchers, so DSH must be fully restarted;
+  the affected conversations were repaired by a one-off migration (backup,
+  remove the bad blocks, reset caches, re-decode).
+- Verified: after the restart the log only shows `followup sent OK
+  blocks=text+image`, one follow-up per intent; 253 tests pass.
+- Lessons: never push raw base64 image blocks; use the attachment admission API.
+  Install local plugins from a tarball. "TRANSPORT" can hide a payload-shape bug.
+  After updating a plugin, restart DSH instead of trusting HMR.
+
+- 11.29.2026
+
+# New session routing (2026-11-29)
+
+- The two Enemy Missing options now behave differently: CURRENT SESSION focuses
+  DSH and posts the capture into the current chat; NEW SESSION focuses DSH, sends
+  Ctrl+N (the client shortcut `session.new`), and the plugin waits up to 6 s for a session that
+  appeared after the intent before posting the image. If no fresh
+  session appears it falls back to the current session and says so in the log.
+- 0.1.4 changes the wait to a session-id snapshot: any live session id that was
+  not present when the intent arrived is the new session, so a timestamp race
+  cannot force a fallback. Installing the updated plugin still requires a tarball
+  re-pack and a full DSH restart (HMR keeps stale plugin instances alive).
+
+- 11.29.2026
+
+# 2026-11-29 summary: DSH follow-up, attachment incident and repair
+
+- The DSH auto-followup reached a working end-to-end path: an Enemy Missing
+  capture is written to intents.jsonl, the lolping-intents bundle admits the PNG
+  as a durable attachment, and the message reaches a live DSH session. The plugin
+  is installed from a packed tarball because a directory/link install cannot
+  resolve shipped packages such as @deepseek-ai/dsh-tools and never runs apply.
+
+- The first 0.1.0 build pushed a raw base64 image block, which DSH cannot persist.
+  The DeepSeek adapter threw a TypeError inside prepareImages and the retry layer
+  reported it as "DeepSeek Messages transport failed"; the malformed blocks were
+  stored in the session history, poisoning several conversations (a stale watcher
+  later created and poisoned one more). 0.1.1 moved every image through
+  attachments.admitPromptContent with a text-plus-path fallback.
+
+- HMR does not unload old plugin instances. After installing a fix the process
+  kept the old watchers alive and kept injecting bad blocks; only a full DSH
+  restart cleared them. A recovery update installed 0.1.3 and repaired every
+  affected conversation with a backup and cache reset; a full scan now reports no
+  poisoned conversations.
+
+- Enemy Missing now has two choices. CURRENT SESSION focuses DSH and posts into
+  the active chat; NEW SESSION focuses DSH, sends Ctrl+N (the client session.new
+  shortcut), and waits for the freshly created session. 0.1.2 reintroduced the
+  raw block in the new-session delivery branch and was replaced by 0.1.3. 0.1.4
+  picks the new session by comparing live session ids against a snapshot taken
+  when the intent arrived, removing the timestamp race that used to time out and
+  fall back. The app also verifies the DSH foreground window with
+  AttachThreadInput before sending the shortcut.
+
+- Verified on the current machine: NEW SESSION opened a fresh conversation and
+  the capture was delivered there; plugin log shows only blocks=text+image; 253
+  Python tests, 10 Node tests and the bilingual check pass.
+
+- Documentation was updated (README, PROCESS, docs/10): tarball installation,
+  attachment admission, the poisoning incident and the new-session routing. The
+  fix is not committed/pushed yet; the next step is the commit and then packaging
+  v0.5.0 (M2-M4 are still unreleased).
+
+- 11.29.2026

@@ -208,3 +208,68 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
   两条分支都有测试覆盖。
 
 - 11.28.2026
+
+# 插件毒化事故（2026-11-29）
+
+- lolping-intents 0.1.0 在 Enemy Missing 截图跟进时，把裸图片块
+  （`{ type: "image", mimeType: "image/png", data: "<base64>" }`）直接推进会话。
+  DSH 只接受带持久 `attachment` 引用的图片块；DeepSeek 适配器在 `prepareImages`
+  里读取 `block.attachment.attachmentId` 时抛 `TypeError`，错误又被包装成误导性的
+  "DeepSeek Messages transport failed"（TRANSPORT）并重试 5 次。
+- 坏块被写入会话历史，受影响会话自 12:28 起每轮必败（包括纯文本）；
+  重启前残留的旧 0.1.0 watcher 又毒化了另一个会话。
+- 0.1.1 修复了消息结构：通过 Host 的 attachment 服务
+  （`attachments.admitPromptContent`）准入 PNG，发送 `{ type: "image", attachment }`；
+  服务不可用时降级为文本+截图路径。同时优先投递到当前会话。
+- 安装方式改为打包 tarball：目录安装会变成 link，而 link 插件无法解析
+  `@deepseek-ai/dsh-tools` 等自带包（`apply` 之前就 ERR_MODULE_NOT_FOUND，界面有行但插件是死的）。
+  HMR 不会卸载旧 watcher，必须完全重启 DSH；受影响的会话通过一次性迁移修复
+  （备份、删坏块、清缓存、重新解码）。
+- 验证：重启后日志只有 `followup sent OK blocks=text+image`，一次 intent 一次 follow-up；
+  253 项测试通过。
+- 教训：不要推裸 base64 图片块，必须走 attachment 准入；本地插件用 tarball 安装；
+  "TRANSPORT" 可能掩盖 payload 结构错误；更新插件后要重启 DSH，不要相信 HMR。
+
+- 11.29.2026
+
+# 新会话路由（2026-11-29）
+
+- Enemy Missing 的两个选项开始有实际区别：CURRENT SESSION 聚焦 DSH 并把截图发到当前
+  聊天；NEW SESSION 聚焦 DSH 后发送 Ctrl+N（客户端的 `session.new` 快捷键），插件最多
+  等 6 秒，等 intent 之后新出现的会话再投递图片；超时则回退到当前会话并写入日志。
+- 0.1.4 改为会话 ID 快照：intent 到达时不存在的 live session ID 就是新会话，
+  时间戳竞争不会再导致回退。更新插件仍需重新打 tarball 并完全重启 DSH
+  （HMR 会保留旧插件实例）。
+
+- 11.29.2026
+
+# 2026-11-29 汇总：DSH 自动跟进、附件事故与修复
+
+- DSH 自动跟进打通了端到端链路：Enemy Missing 截图写入 intents.jsonl，lolping-intents
+  插件把 PNG 通过 Host 的 attachment 服务准入为持久附件，再投递到活动 DSH 会话。插件改为
+  从打包好的 tarball 安装——目录/link 安装无法解析 `@deepseek-ai/dsh-tools` 等自带包，
+  模块加载就失败，`apply` 永远不会执行。
+
+- 0.1.0 第一版推的是裸 base64 图片块，DSH 无法持久化。DeepSeek 适配器在
+  `prepareImages` 里抛 `TypeError`，重试层又把它包装成 "DeepSeek Messages transport
+  failed"；坏块写进会话历史后，多个会话每轮必败（残留 watcher 后来
+  又新建并污染了一个）。0.1.1 改为
+  `attachments.admitPromptContent`，附件服务不可用时降级为"文本 + 截图路径"。
+
+- HMR 不会卸载旧插件实例：安装修复后进程里仍有旧 watcher，继续投递坏块，只有完整重启
+  DSH 才能清掉。一次性的恢复步骤安装 0.1.3，并对所有受影响会话逐个备份、删坏块、
+  清缓存并自检；现在完整扫描已无污染会话。
+
+- Enemy Missing 现在有两个选项：CURRENT SESSION 聚焦 DSH 并投递到当前聊天；
+  NEW SESSION 聚焦 DSH、发送 Ctrl+N（客户端的 `session.new` 快捷键），再等待新建会话。
+  0.1.2 在新会话分支又把裸图块写了回来，被 0.1.3 取代；0.1.4 改为在 intent 到达时记录
+  live session ID 快照，之后只认"快照里没有的新 ID"，消除了时间戳竞争导致的超时回退。
+  app 侧用 `AttachThreadInput` 验证 DSH 前台窗口后再发快捷键。
+
+- 当前这台机器验证通过：NEW SESSION 成功新建了一个会话并完成投递；插件日志只
+  出现 `blocks=text+image`；253 项 Python 测试、10 项 Node 测试与双语检查全部通过。
+
+- 文档已更新（README、PROCESS、docs/10）：tarball 安装、附件准入、毒化事故与新会话路由。
+  下一步打 v0.5.0 包（M2–M4 仍未发布）。
+
+- 11.29.2026

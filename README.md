@@ -15,7 +15,7 @@ translucent wheel at the mouse cursor and records the ping the user picked in a
 local JSONL file. The one network-adjacent action is deliberate and
 user-triggered: in DSH mode, committing **On My Way** hands a search URL to the
 default browser, so the request is made by that browser, not by lolping. The
-optional DSH bundle also only reads local intent files.
+optional DSH bundle reads local intent files and hands captures to the DSH agent; any model traffic from that agent is DSH's, not lolping's.
 
 The project ships no third-party artwork or audio. Slice icons are original
 vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
@@ -27,6 +27,9 @@ contains no Riot Games assets and no binary media files.
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; lolping itself makes no network connections
   (DSH-mode searches open the default browser, which does)
+- Latest release: **v0.4.0**. `main` also carries the post-release M2-M4 work
+  (image-search tabs, DSH auto-followup, Enemy Missing session choice), which
+  is not packaged yet.
 ## Download
 
 **Windows v0.4.0** - `lolping-0.4.0-win64.zip`, 36.7 MB, SHA-256
@@ -67,8 +70,10 @@ may ask for confirmation.
   **CURRENT SESSION** (hover one and release; releasing outside keeps the
   current session). The rings freeze while the options are up; right-click
   leaves the options and resumes the rings, and a second right-click cancels
-  the wheel. Releasing Enemy Missing also brings the DSH window forward and the
-  optional DSH bundle wakes the newest live session with the captured image.
+  the wheel. Releasing Enemy Missing brings the DSH window forward and the
+  optional DSH bundle delivers the capture: **CURRENT SESSION** posts into the
+  active chat; **NEW SESSION** presses Ctrl+N (the DSH shortcut) and waits for
+  the fresh session before posting.
 - **Intent pipeline**: every injected commit appends one JSON line to
   `%APPDATA%\lolping-desktop\intents.jsonl`; a capture also saves a 640x360 PNG
   under `regions/`.
@@ -90,8 +95,11 @@ may ask for confirmation.
   single instance.
 - Tray menu (Settings, ping history, config folder, pause/resume, quit), local
   JSONL logs and an optional latency probe; tolerant configuration loading.
-- **DSH bundle skeleton** in `plugin/lolping-intents`: exposes the intent log as
-  the `lolping_intents` tool and tails it, so the agent can read captures.
+- **DSH bundle** in `plugin/lolping-intents`: exposes the intent log as the
+  `lolping_intents` tool, tails it, and hands Enemy Missing captures to the
+  active DSH session as durable image attachments. Install it from a **tarball**
+  (a linked directory cannot resolve DSH's own packages and silently fails to
+  load; see `docs/10-dsh-plugin.md`).
 
 ## Quick start
 
@@ -206,9 +214,10 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
 - **Image search.** The image tab relies on the browser accepting a pasted
   screenshot (Google Lens does). If auto-paste is off, or the browser does not
   take focus, press Ctrl+V in that tab yourself.
-- **DSH bundle.** `plugin/lolping-intents` is a skeleton: it exposes the intent
-  log as a tool, but does not start an agent turn or write results back yet;
-  install it through the DSH bundle installer.
+- **DSH bundle.** `plugin/lolping-intents` must be installed from a packed
+  tarball, not from a linked directory; image blocks must go through the Host
+  attachment service. It wakes the active session but does not create a new one
+  or write results back yet.
 - **Scope.** Windows only, fixed eight sectors in v0.4.0, no game awareness, no
   team or room features, no cross-platform support.
 

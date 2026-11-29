@@ -100,13 +100,18 @@ sends the screenshot to the most recently created live DSH session:
 
 - it injects the `sessions` and `agents` services, reads `ctx.sessions.store`,
   picks the newest session header, and resolves its agent with `ctx.agents.get`;
-- it builds a user message with a short prompt plus the PNG as an image content
-  block (`createUserMessage`) and calls `agent.followup`, which wakes the agent;
+- it admits the PNG through the Host attachment service
+  (`attachments.admitPromptContent`) and sends `{ type: "image", attachment }`;
+  if the service is unavailable it falls back to text plus the screenshot path
+  (a raw base64 image block is never sent: the session would permanently fail);
+- it calls `agent.followup`, which wakes the agent;
 - intents already in the log before the plugin loads are skipped, so restarting
   DSH does not replay old pings;
 - Enemy Missing intents also carry `session: "new" | "current"` from the two
-  choice boxes. Until a real new-session API is wired, `new` still posts to the
-  newest live session and the prompt says the new session could not be started.
+  choice boxes. `current` targets the current session (falling back to the newest live one);
+  `new` snapshots the live session ids, then waits up to 6 s for an id that was
+  not in the snapshot (the app sends Ctrl+N to DSH to open it); this avoids the
+  timestamp race that made the previous version time out and fall back.
 
 This is a heuristic: the "active" session is the newest live one, not necessarily
 the chat tab in front. Replies stay in the DSH session; there is no result
