@@ -238,15 +238,19 @@ screen position of each commit.
 
 ## 5.12 Uninstalling
 
-1. Open the tray menu and choose **Settings…**; untick **Start with Windows**
-   and press OK. Then choose **Quit**.
-2. Delete the project folder (the one you cloned), or the
-   folder containing the packaged executable.
-3. Optionally delete `%APPDATA%\lolping-desktop\` to remove your settings and ping
-   logs. Copy `pings.jsonl` first if you want to keep it.
-4. If you removed the application before unticking "Start with Windows", open
-   **Settings → Apps → Startup** (or Task Manager → Startup apps) and remove
-   the lolping entry.
+DeepPing is portable: there is no installer entry in *Apps & features*. The
+release includes `uninstall_deepping.ps1`, which stops DeepPing, removes the
+"Start with Windows" entry and optionally deletes the local data directory.
+
+1. Quit DeepPing from the tray menu (or let the helper stop it).
+2. Run `uninstall_deepping.ps1`. Pass `-RemoveData` to delete
+   `%APPDATA%\lolping-desktop\` (settings, `pings.jsonl`, captures) without a
+   prompt; the default keeps it. Copy `pings.jsonl` first if you want to keep it.
+3. Delete the project folder (the one you cloned), or the folder containing the
+   packaged executable. A running script cannot delete its own folder.
+4. The optional DSH plugin is uninstalled separately: close DSH and run
+   `install_dsh_plugin.ps1 -Uninstall` (it removes the bundle and the profile
+   bundle entry, after a backup).
 
 ## 5.13 Privacy
 

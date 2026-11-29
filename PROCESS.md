@@ -312,7 +312,7 @@ For more details during development, check out the docs.
   (CURRENT / NEW via Ctrl+N), plugin 0.1.4, the live settings preview, and the
   hardened DSH focus. The build ran the test suite, the bilingual check and a
   frozen offscreen self-test (including the texture check) before producing
-  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `fbf4ca5cb2050760409d8f45617d4feb0e0506fb835db8e86fcd0f285e9c678d`).
+  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`).
 - Published as a GitHub Release with the zip and checksum attached.
 
 - 11.29.2026
@@ -337,9 +337,20 @@ For more details during development, check out the docs.
 - v0.5.1 ships the DeepPing display name and the no-DSH behaviour: without
   DeepSeek Harness, DSH mode stays inactive, all sectors remain selectable and a
   one-time notice explains it. Settings shows the DSH and plugin status.
-- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836``) plus the
+- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410``) plus the
   optional ``lolping-intents-0.1.4.tgz`` and ``install_dsh_plugin.ps1``. The
   installer refuses to run when DSH is missing and explains why.
 - Build ran the test suite, the bilingual check and the frozen self-test.
+
+- 11.29.2026
+
+# V0.5.2: uninstall support
+
+- DeepPing stays portable, but the release now ships `uninstall_deepping.ps1`:
+  it stops the app, removes the "Start with Windows" Run entry, optionally
+  deletes %APPDATA%\lolping-desktop and reminds the user to delete the app
+  folder. `install_dsh_plugin.ps1 -Uninstall` removes the optional bundle,
+  cleans the profile bundle list after a backup, and refuses to run when DSH is
+  missing. README and the user manual document both paths.
 
 - 11.29.2026

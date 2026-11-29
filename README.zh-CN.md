@@ -18,20 +18,20 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.1**
+- 版本：**0.5.2**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；DeepPing 自身不建立网络连接（搜索由默认浏览器完成）
-- 最新发布：**v0.5.1**（Windows 安装包 + GitHub Release）。
+- 最新发布：**v0.5.2**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.1** —— `lolping-0.5.1-win64.zip`，36.7 MB，SHA-256
-`1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836`。
+**Windows v0.5.2** —— `lolping-0.5.2-win64.zip`，36.7 MB，SHA-256
+`45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.1-win64.zip](release/lolping-0.5.1-win64.zip)
-- [GitHub Release v0.5.1](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.1)
+- [下载 lolping-0.5.2-win64.zip](release/lolping-0.5.2-win64.zip)
+- [GitHub Release v0.5.2](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.2)
 
 
 
@@ -184,8 +184,19 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.1 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.2 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
+
+
+## 卸载
+
+DeepPing 是便携版，不会出现在"应用和功能"里。
+
+1. 从托盘菜单退出 DeepPing。
+2. 运行 `uninstall_deepping.ps1`（在 Release 附件中）：删除"开机启动"项，并可选删除
+   `%APPDATA%\lolping-desktop`（设置、ping 历史、截图）。
+3. 删除解压出来的 DeepPing 文件夹。
+4. 可选的 DSH 插件是独立安装的：关闭 DSH 后运行 `install_dsh_plugin.ps1 -Uninstall`。
 
 ## 许可证
 

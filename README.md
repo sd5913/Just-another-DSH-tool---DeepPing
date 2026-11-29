@@ -23,22 +23,22 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.1**
+- Version: **0.5.2**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing itself makes no network connections
   (DSH-mode searches open the default browser, which does)
-- Latest release: **v0.5.1** (Windows package + GitHub Release).
+- Latest release: **v0.5.2** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.1** - `lolping-0.5.1-win64.zip`, 36.7 MB, SHA-256
-`1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836`.
+**Windows v0.5.2** - `lolping-0.5.2-win64.zip`, 36.7 MB, SHA-256
+`45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
-- [Download lolping-0.5.1-win64.zip](release/lolping-0.5.1-win64.zip)
-- [GitHub Release v0.5.1](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.1)
+- [Download lolping-0.5.2-win64.zip](release/lolping-0.5.2-win64.zip)
+- [GitHub Release v0.5.2](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.2)
 
 
 
@@ -219,8 +219,21 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.1, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.2, no game awareness, no
   team or room features, no cross-platform support.
+
+
+## Uninstall
+
+DeepPing is portable; there is no installer entry in *Apps & features*.
+
+1. Quit DeepPing from the tray menu.
+2. Run `uninstall_deepping.ps1` (attached to the release) to remove the
+   "Start with Windows" entry and, if you want, `%APPDATA%\lolping-desktop`
+   (settings, ping history, captures).
+3. Delete the unzipped DeepPing folder.
+4. The optional DSH plugin is separate: close DSH and run
+   `install_dsh_plugin.ps1 -Uninstall`.
 
 ## License
 

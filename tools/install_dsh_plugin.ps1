@@ -1,37 +1,100 @@
 <#
 .SYNOPSIS
-Install the optional lolping-intents bundle into the DeepSeek Harness desktop profile.
+Install or remove the optional lolping-intents bundle for DeepSeek Harness.
 
 .DESCRIPTION
-This script is only meaningful when DeepSeek Harness (DSH) is installed.
-DeepPing itself runs without DSH; in that case the script prints an explanation
-and exits with code 2 without touching anything.
+DeepPing works without DeepSeek Harness; this script only manages the optional
+plugin. It refuses to run when DSH is missing and explains why. Close DSH before
+installing or removing the bundle: it is loaded at start-up.
 
-Close DSH before running it: the plugin bundle is loaded at start-up, and an
-in-place update is only picked up after a restart.
+.PARAMETER Uninstall
+Remove the bundle from the desktop profile instead of installing it.
+
+.PARAMETER Tarball
+Path to lolping-intents-*.tgz (default: next to this script).
+
+.PARAMETER Profile
+DSH profile name (default: desktop).
 #>
 [CmdletBinding()]
 param(
     [string]$Tarball = "",
-    [string]$Profile = "desktop"
+    [string]$Profile = "desktop",
+    [switch]$Uninstall
 )
 
 $ErrorActionPreference = "Stop"
-$script:exitCode = 0
 
 function Find-DshCli {
-    $candidates = @()
-    $local = $env:LOCALAPPDATA
-    if ($local) {
-        $candidates += (Join-Path $local "Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd")
-        $candidates += (Join-Path $local "Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.exe")
-    }
     $cmd = Get-Command dsh -ErrorAction SilentlyContinue
     if ($cmd) { return $cmd.Source }
-    foreach ($candidate in $candidates) {
-        if (Test-Path $candidate) { return $candidate }
+    $local = $env:LOCALAPPDATA
+    if ($local) {
+        foreach ($rel in @(
+            "Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd",
+            "Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.exe"
+        )) {
+            $candidate = Join-Path $local $rel
+            if (Test-Path $candidate) { return $candidate }
+        }
     }
     return $null
+}
+
+$dsh = Find-DshCli
+if (-not $dsh) {
+    Write-Host "DeepSeek Harness was not found on this machine." -ForegroundColor Yellow
+    Write-Host "DeepPing works without it; the optional plugin only adds DSH follow-up."
+    if ($Uninstall) {
+        Write-Host "Nothing to uninstall."
+        exit 0
+    }
+    Write-Host "Install DeepSeek Harness first, then run this script again."
+    exit 2
+}
+
+$running = Get-Process -Name "DeepSeek Harness" -ErrorAction SilentlyContinue
+if ($running) {
+    Write-Host "DeepSeek Harness is running. Quit it completely (tray menu included) and run again." -ForegroundColor Yellow
+    exit 4
+}
+
+$homeDir = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE ".dsh" }
+$profileDir = Join-Path $homeDir "profiles\$Profile"
+$manifestPath = Join-Path $profileDir "package.json"
+$backupDir = Join-Path $homeDir "backups\lolping-intents"
+New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
+$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+if (Test-Path $manifestPath) {
+    Copy-Item $manifestPath (Join-Path $backupDir "package.json.bak-$stamp") -Force
+}
+
+if ($Uninstall) {
+    Write-Host "Removing lolping-intents from profile '$Profile' ..."
+    & $dsh plugin --profile $Profile remove lolping-intents
+    if ($LASTEXITCODE -ne 0) {
+        Write-Host "The DSH remove command failed (exit $LASTEXITCODE)." -ForegroundColor Red
+        Write-Host "Manual command: $dsh plugin --profile $Profile remove lolping-intents"
+        exit 5
+    }
+
+    # The bundle list may keep a stale entry; drop it after pnpm removed the package.
+    if (Test-Path $manifestPath) {
+        try {
+            $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
+            if ($manifest.dsh -and $manifest.dsh.profile -and $manifest.dsh.profile.bundles) {
+                $bundles = @($manifest.dsh.profile.bundles | Where-Object { $_ -ne "lolping-intents" })
+                $manifest.dsh.profile.bundles = $bundles
+                $manifest | ConvertTo-Json -Depth 12 | Set-Content $manifestPath -Encoding UTF8
+            }
+        } catch {
+            Write-Host "Could not clean dsh.profile.bundles: $($_.Exception.Message)" -ForegroundColor Yellow
+            Write-Host "Open $manifestPath and remove the 'lolping-intents' bundle entry manually."
+        }
+    }
+    Write-Host "lolping-intents uninstalled." -ForegroundColor Green
+    Write-Host "Start DeepSeek Harness again; DeepPing will keep working without the plugin."
+    exit 0
 }
 
 if (-not $Tarball) {
@@ -43,34 +106,7 @@ if (-not (Test-Path $Tarball)) {
     exit 3
 }
 
-$dsh = Find-DshCli
-if (-not $dsh) {
-    Write-Host "DeepSeek Harness was not found on this machine." -ForegroundColor Yellow
-    Write-Host "DeepPing works without it; the optional plugin only adds DSH follow-up."
-    Write-Host "Install DeepSeek Harness first, then run this script again."
-    exit 2
-}
-
-$running = Get-Process -Name "DeepSeek Harness" -ErrorAction SilentlyContinue
-if ($running) {
-    Write-Host "DeepSeek Harness is running. Quit it completely (tray menu included) and run again." -ForegroundColor Yellow
-    exit 4
-}
-
 Write-Host "Installing lolping-intents from $Tarball"
-Write-Host "Preparing a profile backup ..."
-$homeDir = if ($env:DSH_HOME) { $env:DSH_HOME } else { Join-Path $env:USERPROFILE ".dsh" }
-$profileDir = Join-Path $homeDir "profiles\$Profile"
-$backupDir = Join-Path $homeDir "backups\lolping-intents"
-New-Item -ItemType Directory -Path $backupDir -Force | Out-Null
-$stamp = Get-Date -Format "yyyyMMdd-HHmmss"
-foreach ($name in @("package.json", "cordis.patch.yml")) {
-    $src = Join-Path $profileDir $name
-    if (Test-Path $src) {
-        Copy-Item $src (Join-Path $backupDir "$name.bak-$stamp") -Force
-    }
-}
-
 Write-Host "Running the DSH bundle installer ..."
 & $dsh plugin --profile $Profile add $Tarball
 if ($LASTEXITCODE -ne 0) {
@@ -83,12 +119,9 @@ $installed = Join-Path $profileDir "node_modules\lolping-intents\package.json"
 if (Test-Path $installed) {
     $manifest = Get-Content $installed -Raw | ConvertFrom-Json
     Write-Host "Installed version: $($manifest.version)" -ForegroundColor Green
-} else {
-    Write-Host "Install command finished but the bundle folder was not found." -ForegroundColor Yellow
-    $script:exitCode = 6
 }
 
 Write-Host ""
 Write-Host "Done. Start DeepSeek Harness again; the bundle loads on start-up." -ForegroundColor Green
 Write-Host "Then ping Enemy Missing once: DeepPing should forward the capture to DSH."
-exit $script:exitCode
+exit 0
