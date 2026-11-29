@@ -312,7 +312,7 @@ For more details during development, check out the docs.
   (CURRENT / NEW via Ctrl+N), plugin 0.1.4, the live settings preview, and the
   hardened DSH focus. The build ran the test suite, the bilingual check and a
   frozen offscreen self-test (including the texture check) before producing
-  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`).
+  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82`).
 - Published as a GitHub Release with the zip and checksum attached.
 
 - 11.29.2026
@@ -337,7 +337,7 @@ For more details during development, check out the docs.
 - v0.5.1 ships the DeepPing display name and the no-DSH behaviour: without
   DeepSeek Harness, DSH mode stays inactive, all sectors remain selectable and a
   one-time notice explains it. Settings shows the DSH and plugin status.
-- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410``) plus the
+- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82``) plus the
   optional ``lolping-intents-0.1.4.tgz`` and ``install_dsh_plugin.ps1``. The
   installer refuses to run when DSH is missing and explains why.
 - Build ran the test suite, the bilingual check and the frozen self-test.
@@ -352,5 +352,17 @@ For more details during development, check out the docs.
   folder. `install_dsh_plugin.ps1 -Uninstall` removes the optional bundle,
   cleans the profile bundle list after a backup, and refuses to run when DSH is
   missing. README and the user manual document both paths.
+
+- 11.29.2026
+
+# V0.5.2 hotfix: session choices near screen edges
+
+- The Enemy Missing session boxes used to be drawn at a fixed offset left of the
+  wheel, so opening the wheel near the left edge put them off-screen. The layout
+  now measures the overlay window: when the left side does not fit it moves the
+  boxes to the right of the centre, and the pair is clamped vertically so the
+  top/bottom edges cannot cut them off. Leader lines follow the chosen side.
+- New tests cover the left edge, top and bottom edges, a 320x240 screen and the
+  hit-testing of the clamped rectangles.
 
 - 11.29.2026

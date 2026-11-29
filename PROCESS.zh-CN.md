@@ -280,7 +280,7 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
   （文本 + 图片双页、截图粘贴）、带持久附件的 DSH 自动跟进、Enemy Missing 会话选择
   （CURRENT / NEW 走 Ctrl+N）、插件 0.1.4、设置窗口实时预览以及加固后的 DSH 聚焦。
   打包前跑了测试套件、双语检查与冻结版无界面自检（含纹理检查），产物为
-  `release/lolping-0.5.0-win64.zip`（36.7 MB，sha256 `45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`）。
+  `release/lolping-0.5.0-win64.zip`（36.7 MB，sha256 `31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82`）。
 - 已作为 GitHub Release 发布，附上 zip 与校验和。
 
 - 11.29.2026
@@ -301,7 +301,7 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 
 - v0.5.1 启用 DeepPing 显示名与无 DSH 环境行为：没有 DeepSeek Harness 时 DSH 模式不生效，
   八个扇区仍可选，并只提示一次；设置页显示 DSH 与插件状态。
-- 附件：``lolping-0.5.1-win64.zip``（36.7 MB，sha256 ``45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410``），以及可选的
+- 附件：``lolping-0.5.1-win64.zip``（36.7 MB，sha256 ``31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82``），以及可选的
   ``lolping-intents-0.1.4.tgz`` 与 ``install_dsh_plugin.ps1``。没有 DSH 时安装脚本会
   拒绝运行并说明原因。
 - 构建过程跑过测试套件、双语检查与冻结版自检。
@@ -314,5 +314,14 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
   删除"开机启动"的 Run 项、可选删除 `%APPDATA%\lolping-desktop`，并提示用户删除
   程序文件夹。`install_dsh_plugin.ps1 -Uninstall` 会移除可选插件、备份后清理 profile
   的 bundle 列表；没有 DSH 时直接说明"无需卸载"。README 与用户手册都补了对应步骤。
+
+- 11.29.2026
+
+# V0.5.2 热修复：会话选项靠近屏幕边缘
+
+- Enemy Missing 的会话选项原本固定画在轮盘左侧偏移处，靠近屏幕左边缘呼出时会被放到
+  屏幕外。现在布局会读取 overlay 窗口尺寸：左侧放不下就移到中心右侧，并且成对做垂直
+  夹取，保证上下边缘不会截断；引导线也跟随实际所在的一侧。
+- 新增测试覆盖左边缘、上下边缘、320x240 小屏幕以及夹取后矩形的点击命中。
 
 - 11.29.2026

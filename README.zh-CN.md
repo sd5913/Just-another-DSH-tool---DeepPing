@@ -26,7 +26,7 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 ## 下载
 
 **Windows v0.5.2** —— `lolping-0.5.2-win64.zip`，36.7 MB，SHA-256
-`45af2514421de5b471fc270081c55de4fd41c44a9298c2da54f72a18047ae410`。
+`31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 

@@ -1010,16 +1010,45 @@ class OverlayWindow(QWidget):
         point = self.mapFromGlobal(QCursor.pos())
         return QPointF(float(point.x()), float(point.y()))
 
-    def _choice_rects(self) -> list[tuple[str, QRectF]]:
-        """(choice, rect) pairs for the two session options."""
+    def _choice_layout(self) -> tuple[str, list[tuple[str, QRectF]]]:
+        """Place the choices beside the wheel, clamped to this screen.
+
+        The boxes normally sit left of the centre. Near a screen edge they move
+        to the right side (or are clamped) so the user can always see and click
+        them. Returns the side actually used and the two rectangles.
+        """
         centre = self.mapFromGlobal(self._center)
         cx, cy = float(centre.x()), float(centre.y())
-        width, height = 172.0, 46.0
-        left = cx - 318.0
-        return [
-            ("new", QRectF(left, cy - 90.0, width, height)),
-            ("current", QRectF(left, cy + 50.0, width, height)),
+        bounds = QRectF(self.rect())
+        margin = 8.0
+        width = min(172.0, max(80.0, bounds.width() - 2 * margin))
+        height = 46.0
+        left_side = cx - 318.0
+        right_side = cx + 146.0
+        if left_side >= bounds.left() + margin:
+            side, left = "left", left_side
+        elif right_side + width <= bounds.right() - margin:
+            side, left = "right", right_side
+        elif (cx - bounds.left()) >= (bounds.right() - cx):
+            side, left = "left", left_side
+        else:
+            side, left = "right", right_side
+        left = min(
+            max(left, bounds.left() + margin),
+            max(bounds.left() + margin, bounds.right() - width - margin),
+        )
+        # The pair spans from `top` to `top + 140 + height`; keep it on screen.
+        top = cy - 90.0
+        lowest = bounds.bottom() - margin - (140.0 + height)
+        top = min(max(top, bounds.top() + margin), max(bounds.top() + margin, lowest))
+        return side, [
+            ("new", QRectF(left, top, width, height)),
+            ("current", QRectF(left, top + 140.0, width, height)),
         ]
+
+    def _choice_rects(self) -> list[tuple[str, QRectF]]:
+        """(choice, rect) pairs for the two session options."""
+        return self._choice_layout()[1]
 
     def _choice_at(self, point: QPointF) -> str:
         for choice, rect in self._choice_rects():
@@ -1038,11 +1067,14 @@ class OverlayWindow(QWidget):
         painter.save()
         try:
             painter.setOpacity(1.0)
+            side = self._choice_layout()[0]
             for choice, rect in self._choice_rects():
                 mid_y = rect.center().y()
                 painter.setPen(QPen(QColor(255, 190, 96, 190), 1.4))
-                painter.drawLine(QPointF(cx - 46.0, cy), QPointF(cx - 46.0, mid_y))
-                painter.drawLine(QPointF(cx - 46.0, mid_y), QPointF(rect.right(), mid_y))
+                anchor_x = cx - 46.0 if side == "left" else cx + 46.0
+                end_x = rect.right() if side == "left" else rect.left()
+                painter.drawLine(QPointF(anchor_x, cy), QPointF(anchor_x, mid_y))
+                painter.drawLine(QPointF(anchor_x, mid_y), QPointF(end_x, mid_y))
                 hovered = choice == self._choice_hover
                 painter.setBrush(
                     QColor(10, 11, 13, 235) if hovered else QColor(8, 9, 10, 150)
