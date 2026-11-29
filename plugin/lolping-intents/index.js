@@ -5,17 +5,24 @@
  * an injected action is committed. This plugin:
  *   - registers the `lolping_intents` tool so the agent can read the latest
  *     intents (and the screenshot path for region captures);
- *   - optionally watches the file and logs new intents as they arrive.
+ *   - optionally watches the file and pushes the Enemy Missing capture into the
+ *     running session.
  *
  * It never talks to the game and never injects input: it is a read-only bridge
  * on the desktop side of the cursor.
+ *
+ * FIX (2026-11-29): the capture used to be pushed as a hand-built
+ * `{ type: 'image', mimeType, data }` block. DSH images must be durable
+ * attachment references (`{ type: 'image', attachment }`); the malformed block
+ * made every later request throw inside the DeepSeek adapter and fail with the
+ * misleading "DeepSeek Messages transport failed" (TRANSPORT) error, poisoning
+ * the session permanently. Use the Host attachment service instead, and fall
+ * back to a path-only message when image admission is unavailable.
  */
 
-import { readFileSync, statSync } from "node:fs";
+import { readFileSync, statSync, appendFileSync } from "node:fs";
+import { basename, join } from "node:path";
 import { defineTool } from "@deepseek-ai/dsh-tools";
-
-import { appendFileSync } from "node:fs";
-import { join } from "node:path";
 
 import {
   enemyMissingPrompt,
@@ -82,8 +89,50 @@ function jsonOutput(schema) {
   };
 }
 
+/**
+ * Build the follow-up content for one capture.
+ *
+ * The only accepted image shape in a Session message is a durable attachment
+ * reference. The Host attachment service `attachments` exposes
+ * `admitPromptContent(parts)`, which admits wire parts
+ * (`{ type: 'image', data, mediaType, name }`, base64) and returns the same
+ * parts with `{ type: 'image', attachment: <ref> }`.
+ *
+ * When that service is missing or refuses the image, the message degrades to
+ * text plus the screenshot path so the agent can read it with `read_image`.
+ */
+async function captureContent(ctx, intent, path, data) {
+  const text = { type: "text", text: enemyMissingPrompt(intent) };
+  const attachments = ctx.get?.("attachments");
+  if (attachments !== undefined && typeof attachments.admitPromptContent === "function") {
+    try {
+      const admitted = await attachments.admitPromptContent([
+        text,
+        {
+          type: "image",
+          data,
+          mediaType: "image/png",
+          name: basename(path) || "region.png",
+        },
+      ]);
+      return admitted;
+    } catch (error) {
+      debugLog(`image admission failed, falling back to path: ${error?.message ?? error}`);
+    }
+  }
+  return [
+    text,
+    {
+      type: "text",
+      text:
+        "No image is attached to this message. Read the screenshot from this " +
+        `path with the read_image tool: ${path}`,
+    },
+  ];
+}
+
 /** Send one Enemy Missing capture to the most recent live session. */
-function followUpCapture(ctx, config, intent) {
+async function followUpCapture(ctx, config, intent) {
   if (config.autoFollowup === false) {
     debugLog("followup skip: autoFollowup=false");
     return;
@@ -127,29 +176,23 @@ function followUpCapture(ctx, config, intent) {
     debugLog(`followup read failed: ${error?.message ?? error}`);
     return;
   }
-  debugLog(`png bytes=${data.length} base64 chars`);
-  import("@deepseek-ai/dsh-llm")
-    .then(({ createUserMessage }) => {
-      try {
-        agent.followup(
-          createUserMessage({
-            content: [
-              { type: "text", text: enemyMissingPrompt(intent) },
-              { type: "image", mimeType: "image/png", data },
-            ],
-            source: { kind: "user" },
-          }),
-        );
-        debugLog("followup sent OK");
-        console.log("[lolping-intents] handed Enemy Missing to the DSH session");
-      } catch (error) {
-        debugLog(`followup failed: ${error?.message ?? error}`);
-      }
-    })
-    .catch((error) => {
-      debugLog(`followup import failed: ${error?.message ?? error}`);
-      console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
-    });
+  debugLog(`png base64 chars=${data.length}`);
+
+  try {
+    const { createUserMessage } = await import("@deepseek-ai/dsh-llm");
+    const content = await captureContent(ctx, intent, path, data);
+    agent.followup(
+      createUserMessage({
+        content,
+        source: { kind: "user" },
+      }),
+    );
+    debugLog(`followup sent OK blocks=${content.map((block) => block.type).join("+")}`);
+    console.log("[lolping-intents] handed Enemy Missing to the DSH session");
+  } catch (error) {
+    debugLog(`followup failed: ${error?.message ?? error}`);
+    console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
+  }
 }
 
 export function apply(ctx, config = {}) {
@@ -200,7 +243,7 @@ export function apply(ctx, config = {}) {
         for (const intent of result.intents) {
           debugLog(`new intent: ${summary(intent)} action=${intent.action}`);
           console.log(`[lolping-intents] ${summary(intent)}`);
-          followUpCapture(ctx, config, intent);
+          void followUpCapture(ctx, config, intent);
         }
       } catch (error) {
         console.warn("[lolping-intents] watch failed:", error);
