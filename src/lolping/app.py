@@ -418,16 +418,50 @@ class PingApp:
             "search route %s (score=%s, query=%r)", decision.mode, score, query[:60]
         )
 
+    def _activate_dsh_window(self, session_choice: str) -> None:
+        """Focus DSH; for a new session also press Ctrl+N (the UI shortcut)."""
+        if not self._focus_dsh_window():
+            log.info("DSH window not found; skipping the focus/shortcut step")
+            return
+        if session_choice == "new":
+            QTimer.singleShot(250, self._send_new_session_shortcut)
+
+    @staticmethod
+    def _send_new_session_shortcut() -> None:
+        title = PingApp._foreground_title()
+        if not title or not any(
+            token in title.lower() for token in ("deepseek harness", "deepseek", "dsh")
+        ):
+            log.info("not sending Ctrl+N: foreground is %r", title[:60])
+            return
+        try:
+            import time
+            from pynput.keyboard import Controller, Key
+
+            keyboard = Controller()
+            keyboard.press(Key.ctrl)
+            time.sleep(0.03)
+            keyboard.press("n")
+            time.sleep(0.03)
+            keyboard.release("n")
+            keyboard.release(Key.ctrl)
+            log.info("sent Ctrl+N to create a new DSH session (foreground=%r)", title[:60])
+        except Exception:  # pragma: no cover - input backend edge
+            log.exception("cannot send the new-session shortcut")
+            return
+        # The plugin waits for the new session; nothing else to do here.
+
     @staticmethod
     def _focus_dsh_window() -> bool:
-        """Bring the DSH desktop window to the foreground (best effort)."""
+        """Bring the DSH desktop window to the foreground and verify it."""
         try:
             import ctypes
+            import time
             from ctypes import wintypes
 
             user32 = ctypes.windll.user32
-            keywords = ("deepseek harness", "deepseek", "dsh")
-            matches: list[int] = []
+            kernel32 = ctypes.windll.kernel32
+            candidates: list[tuple[int, str, int]] = []
 
             @ctypes.WINFUNCTYPE(ctypes.c_bool, wintypes.HWND, wintypes.LPARAM)
             def _callback(hwnd, _lparam):  # noqa: ANN001 - ctypes callback
@@ -438,20 +472,50 @@ class PingApp:
                     return True
                 buffer = ctypes.create_unicode_buffer(length + 1)
                 user32.GetWindowTextW(hwnd, buffer, length + 1)
-                title = buffer.value.lower()
-                if any(word in title for word in keywords):
-                    matches.append(hwnd)
+                title = buffer.value
+                lowered = title.lower()
+                if "deepseek harness" in lowered:
+                    candidates.append((2, title, hwnd))
+                elif "deepseek" in lowered or lowered.startswith("dsh"):
+                    candidates.append((1, title, hwnd))
                 return True
 
             user32.EnumWindows(_callback, 0)
-            for hwnd in matches:
-                user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            if not candidates:
+                log.info("no DSH window found")
+                return False
+            candidates.sort(key=lambda item: (-item[0], len(item[1])))
+            _score, title, hwnd = candidates[0]
+
+            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
+            current_tid = kernel32.GetCurrentThreadId()
+            foreground = user32.GetForegroundWindow()
+            target_tid = user32.GetWindowThreadProcessId(hwnd, None)
+            foreground_tid = (
+                user32.GetWindowThreadProcessId(foreground, None) if foreground else 0
+            )
+            attached: list[int] = []
+            for tid in {target_tid, foreground_tid}:
+                if tid and tid != current_tid and                         user32.AttachThreadInput(current_tid, tid, True):
+                    attached.append(tid)
+            try:
+                user32.BringWindowToTop(hwnd)
                 user32.SetForegroundWindow(hwnd)
-                log.info("focused the DSH window")
-                return True
+                user32.SetFocus(hwnd)
+            finally:
+                for tid in attached:
+                    user32.AttachThreadInput(current_tid, tid, False)
+            time.sleep(0.2)
+            now = user32.GetForegroundWindow()
+            verified = int(now) == int(hwnd)
+            log.info(
+                "focus DSH title=%r hwnd=%s verified=%s foreground=%s",
+                title[:60], hwnd, verified, now,
+            )
+            return verified
         except Exception:  # pragma: no cover - platform/edge
-            log.debug("cannot focus the DSH window", exc_info=True)
-        return False
+            log.exception("cannot focus the DSH window")
+            return False
 
     @staticmethod
     def _foreground_window() -> int:
@@ -564,7 +628,7 @@ class PingApp:
         )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.
-        QTimer.singleShot(150, self._focus_dsh_window)
+        QTimer.singleShot(150, lambda: self._activate_dsh_window(session_choice))
 
     def _on_health(self, healthy: bool) -> None:
         if healthy:

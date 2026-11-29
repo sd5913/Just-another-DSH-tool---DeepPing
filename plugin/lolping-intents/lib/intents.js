@@ -87,6 +87,32 @@ export function pickLatestSession(store) {
   return best?.session;
 }
 
+/** Newest live session created after `sinceMs`, if any. */
+export function newestSessionAfter(store, sinceMs) {
+  if (!store || typeof store.values !== "function") return undefined;
+  let best;
+  for (const session of store.values()) {
+    const created = Number(session?.header?.createdAt ?? 0);
+    if (created > sinceMs && (!best || created >= best.created)) {
+      best = { created, session };
+    }
+  }
+  return best?.session;
+}
+
+/** Newest live session whose id was not in `seen` at start. */
+export function newestSessionNotIn(store, seen) {
+  if (!store || typeof store.entries !== "function") return undefined;
+  const known = seen instanceof Set ? seen : new Set(seen ?? []);
+  let best;
+  for (const [id, session] of store) {
+    if (known.has(id)) continue;
+    const created = Number(session?.header?.createdAt ?? 0);
+    if (!best || created >= best.created) best = { created, session };
+  }
+  return best?.session;
+}
+
 /** Prompt sent to the agent for an Enemy Missing capture. */
 export function enemyMissingPrompt(intent) {
   const region = Array.isArray(intent?.region) ? intent.region.join(" x ") : "unknown";

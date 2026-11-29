@@ -8,6 +8,8 @@ import {
   enemyMissingPrompt,
   intentsPath,
   parseIntents,
+  newestSessionAfter,
+  newestSessionNotIn,
   pickLatestSession,
   pollNew,
   readIntents,
@@ -120,4 +122,21 @@ test("enemyMissingPrompt mentions the ping and region", () => {
   assert.match(prompt, /Enemy Missing/);
   assert.match(prompt, /100,200/);
   assert.match(prompt, /640/);
+});
+
+test("newestSessionAfter only returns sessions created after the intent", () => {
+  const old = { id: "old", header: { createdAt: 1000 } };
+  const fresh = { id: "fresh", header: { createdAt: 2000 } };
+  const store = new Map([["old", old], ["fresh", fresh]]);
+  assert.equal(newestSessionAfter(store, 1500), fresh);
+  assert.equal(newestSessionAfter(store, 2000), undefined);
+  assert.equal(newestSessionAfter(undefined, 0), undefined);
+});
+
+test("newestSessionNotIn finds only sessions absent from the snapshot", () => {
+  const old = { id: "old", header: { createdAt: 1000 } };
+  const fresh = { id: "fresh", header: { createdAt: 500 } };
+  const store = new Map([["old", old], ["fresh", fresh]]);
+  assert.equal(newestSessionNotIn(store, new Set(["old"])), fresh);
+  assert.equal(newestSessionNotIn(store, new Set(["old", "fresh"])), undefined);
 });

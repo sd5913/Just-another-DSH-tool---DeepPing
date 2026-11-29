@@ -18,6 +18,9 @@
  * misleading "DeepSeek Messages transport failed" (TRANSPORT) error, poisoning
  * the session permanently. Use the Host attachment service instead, and fall
  * back to a path-only message when image admission is unavailable.
+ *
+ * 0.1.3 (2026-11-29): the new-session deliver() path had reintroduced the raw
+ * image block; deliver() now uses captureContent() for every target session.
  */
 
 import { readFileSync, statSync, appendFileSync } from "node:fs";
@@ -27,6 +30,7 @@ import { defineTool } from "@deepseek-ai/dsh-tools";
 import {
   enemyMissingPrompt,
   intentsPath,
+  newestSessionNotIn,
   pickLatestSession,
   pollNew,
   readIntents,
@@ -146,29 +150,6 @@ async function followUpCapture(ctx, config, intent) {
     debugLog("followup skip: no screenshot path");
     return;
   }
-  const sessions = ctx.get?.("sessions");
-  const agents = ctx.get?.("agents");
-  debugLog(
-    `followup start: sessions=${Boolean(sessions)} agents=${Boolean(agents)} ` +
-      `storeSize=${sessions?.store?.size ?? "?"}`,
-  );
-  if (!sessions || !agents) return;
-
-  const preferred = process.env.DSH_SESSION_ID;
-  let session = preferred ? sessions.store?.get?.(preferred) : undefined;
-  debugLog(`preferred=${preferred ?? "none"} preferredFound=${Boolean(session)}`);
-  if (!session) session = pickLatestSession(sessions.store);
-  if (!session) {
-    debugLog("followup skip: no live session found");
-    return;
-  }
-  const agent = agents.get?.(session.id);
-  debugLog(`session=${session.id} agent=${Boolean(agent)}`);
-  if (!agent || typeof agent.followup !== "function") {
-    debugLog("followup skip: agent unavailable");
-    return;
-  }
-
   let data;
   try {
     data = readFileSync(path).toString("base64");
@@ -176,23 +157,80 @@ async function followUpCapture(ctx, config, intent) {
     debugLog(`followup read failed: ${error?.message ?? error}`);
     return;
   }
-  debugLog(`png base64 chars=${data.length}`);
+  const wantedNew = intent.session === "new";
+  const initialSessions = ctx.get?.("sessions")?.store;
+  const seenIds = new Set(
+    initialSessions && typeof initialSessions.keys === "function"
+      ? [...initialSessions.keys()]
+      : [],
+  );
+  debugLog(`followup wantedNew=${wantedNew} knownSessions=${seenIds.size}`);
+  const deadline = Date.now() + 6000;
 
-  try {
-    const { createUserMessage } = await import("@deepseek-ai/dsh-llm");
-    const content = await captureContent(ctx, intent, path, data);
-    agent.followup(
-      createUserMessage({
-        content,
-        source: { kind: "user" },
-      }),
+  const deliver = async (session) => {
+    const sessions = ctx.get?.("sessions");
+    const agents = ctx.get?.("agents");
+    debugLog(
+      `followup: sessions=${Boolean(sessions)} agents=${Boolean(agents)} ` +
+        `session=${session?.id ?? "none"} storeSize=${sessions?.store?.size ?? "?"}`,
     );
-    debugLog(`followup sent OK blocks=${content.map((block) => block.type).join("+")}`);
-    console.log("[lolping-intents] handed Enemy Missing to the DSH session");
-  } catch (error) {
-    debugLog(`followup failed: ${error?.message ?? error}`);
-    console.warn("[lolping-intents] follow-up failed:", error?.message ?? error);
+    if (!sessions || !agents || !session) return false;
+    const agent = agents.get?.(session.id);
+    debugLog(`agent=${Boolean(agent)}`);
+    if (!agent || typeof agent.followup !== "function") return false;
+    try {
+      const { createUserMessage } = await import("@deepseek-ai/dsh-llm");
+      const content = await captureContent(ctx, intent, path, data);
+      agent.followup(createUserMessage({ content, source: { kind: "user" } }));
+      debugLog(
+        `followup sent OK blocks=${content.map((block) => block.type).join("+")} session=${session.id}`,
+      );
+      return true;
+    } catch (error) {
+      debugLog(`followup failed: ${error?.message ?? error}`);
+      return false;
+    }
+  };
+
+  const currentSession = () => {
+    const sessions = ctx.get?.("sessions");
+    const preferred = process.env.DSH_SESSION_ID;
+    if (preferred) {
+      const hit = sessions?.store?.get?.(preferred);
+      if (hit) return hit;
+    }
+    return pickLatestSession(sessions?.store);
+  };
+
+  if (!wantedNew) {
+    const session = currentSession();
+    if (!session) {
+      debugLog("followup skip: no live session found");
+      return;
+    }
+    void deliver(session);
+    return;
   }
+
+  // New session: the app sends Ctrl+N to DSH, so wait for the fresh session
+  // (created after this intent) before delivering.
+  const poll = () => {
+    const sessions = ctx.get?.("sessions");
+    const fresh = newestSessionNotIn(sessions?.store, seenIds);
+    if (fresh) {
+      debugLog(`new-session target=${fresh.id}`);
+      void deliver(fresh);
+      return;
+    }
+    if (Date.now() < deadline) {
+      setTimeout(poll, 250);
+      return;
+    }
+    debugLog("new-session wait timed out; falling back to the current session");
+    const fallback = currentSession();
+    if (fallback) void deliver(fallback);
+  };
+  poll();
 }
 
 export function apply(ctx, config = {}) {
