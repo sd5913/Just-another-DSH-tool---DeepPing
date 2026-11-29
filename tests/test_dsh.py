@@ -8,6 +8,7 @@ import sys
 import shutil
 import unittest
 from pathlib import Path
+from unittest import mock
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -92,6 +93,11 @@ class TestConfig(unittest.TestCase):
 class TestDshOverlay(unittest.TestCase):
     def setUp(self) -> None:
         self.app = QApplication.instance() or QApplication([])
+        patcher = mock.patch.object(
+            overlay_module.dsh_environment, "dsh_present", return_value=True
+        )
+        patcher.start()
+        self.addCleanup(patcher.stop)
         self._saved_cursor = overlay_module.QCursor
         self.windows = []
 

@@ -112,8 +112,11 @@ class Config:
     theme: str = "jarvis"
     #: Opacity of the dark plate behind the jarvis rings, in percent.
     jarvis_backdrop: int = 50
-    #: DSH mode: only slices with an injected action stay selectable.
+    #: DSH mode: only slices with an injected action stay selectable while
+    #: DeepSeek Harness is installed; without DSH the normal wheel is kept.
     dsh_mode: bool = False
+    #: Version for which the "DSH not installed" notice was already shown.
+    dsh_missing_notified: str = ""
     #: Paste the captured screenshot into the image-search tab (M2 search).
     dsh_auto_paste: bool = True
     #: Screenshot size (logical px) shared by both injected capture actions.
@@ -190,6 +193,8 @@ class Config:
             _number(data.get("jarvis_backdrop"), 0, 100, config.jarvis_backdrop)
         )
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
+        notified = data.get("dsh_missing_notified")
+        config.dsh_missing_notified = notified if isinstance(notified, str) else ""
         config.dsh_auto_paste = _flag(
             data.get("dsh_auto_paste"), config.dsh_auto_paste
         )

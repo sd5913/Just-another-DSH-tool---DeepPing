@@ -52,7 +52,7 @@ from PyQt5.QtGui import (
 )
 from PyQt5.QtWidgets import QWidget
 
-from . import actions, assets, geo
+from . import actions, assets, dsh_environment, geo
 from .config import Config
 from .jarvis import JarvisRenderer
 from .geometry import (
@@ -857,7 +857,7 @@ class OverlayWindow(QWidget):
     # ------------------------------------------------- search frames
     def _capture_sector_active(self) -> int:
         """Hovered slice index when it injects a capture action, else -1."""
-        if not bool(getattr(self._config, "dsh_mode", False)):
+        if not dsh_environment.dsh_mode_active(self._config):
             return -1
         if not (0 <= self._hover < self._count):
             return -1
@@ -1149,7 +1149,7 @@ class OverlayWindow(QWidget):
     # ------------------------------------------------------------------ helpers
     def _sector_available(self, index: int) -> bool:
         """In DSH mode, only slices with an injected action are selectable."""
-        if not bool(getattr(self._config, "dsh_mode", False)):
+        if not dsh_environment.dsh_mode_active(self._config):
             return True
         return actions.sector_action(self._sector_name(index)) is not None
 

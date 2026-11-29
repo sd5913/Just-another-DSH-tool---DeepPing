@@ -37,7 +37,18 @@ from PyQt5.QtWidgets import (
     QSystemTrayIcon,
 )
 
-from . import __version__, actions, assets, autostart, intent, ocr, overlay, search, sounds
+from . import (
+    __version__,
+    actions,
+    assets,
+    autostart,
+    dsh_environment,
+    intent,
+    ocr,
+    overlay,
+    search,
+    sounds,
+)
 from .config import Config, app_data_dir, latency_path, log_path
 from .hotkeys import format_hotkey
 from .input_hook import InputBridge, InputHook
@@ -182,7 +193,7 @@ class PingApp:
         if self._config.suppress_trigger_gesture:
             if not self._mouse_guard.start():
                 self._tray.showMessage(
-                    "lolping",
+                    "DeepPing",
                     "The trigger gesture cannot be kept away from other windows; "
                     "mouse clicks will reach the app underneath.",
                     QSystemTrayIcon.Warning,
@@ -208,6 +219,7 @@ class PingApp:
             )
 
         self._tray.show()
+        self._report_dsh_state()
         # Pay the first-gesture cost now, while no gesture is in flight: it keeps
         # the mouse-capture race window at a few milliseconds instead of ~100 ms.
         self._overlay.warm_up()
@@ -224,7 +236,7 @@ class PingApp:
                 geometry.height(),
                 screen.devicePixelRatio(),
             )
-        log.info("lolping %s ready (%s)", __version__, self._trigger_hint())
+        log.info("DeepPing %s ready (%s)", __version__, self._trigger_hint())
         return self._app.exec_()
 
     def quit(self) -> None:
@@ -344,7 +356,7 @@ class PingApp:
         self._play("commit", self._sector_index(name))
         self._append_ping(name, point)
         if self._tray.isVisible():
-            self._tray.setToolTip(f"lolping \u2014 last ping: {name}")
+            self._tray.setToolTip(f"DeepPing \u2014 last ping: {name}")
         self._dsh_after_commit(name, point, self._overlay.last_choice())
 
     # ------------------------------------------------------------------ dsh
@@ -352,7 +364,7 @@ class PingApp:
         self, name: str, point: QPoint, session_choice: str = ""
     ) -> None:
         """Emit an intent / open a page when the slice has an injected action."""
-        if not bool(getattr(self._config, "dsh_mode", False)):
+        if not dsh_environment.dsh_mode_active(self._config):
             return
         action = actions.sector_action(name)
         if action is None:
@@ -630,6 +642,28 @@ class PingApp:
         # screenshot never contains DSH itself.
         QTimer.singleShot(150, lambda: self._activate_dsh_window(session_choice))
 
+    def _report_dsh_state(self) -> None:
+        """Explain once per version when DSH mode is on but DSH is absent."""
+        if dsh_environment.dsh_present():
+            return
+        if not bool(getattr(self._config, "dsh_mode", False)):
+            return
+        if getattr(self._config, "dsh_missing_notified", "") == __version__:
+            return
+        self._config.dsh_missing_notified = __version__
+        try:
+            self._config.save(self._config_file)
+        except OSError:
+            log.warning("cannot persist the DSH notice state", exc_info=True)
+        log.info("DSH mode is on without DeepSeek Harness; keeping the normal wheel")
+        self._tray.showMessage(
+            "DeepPing",
+            "DeepSeek Harness not found - DSH mode is inactive; "
+            "the normal wheel is kept.",
+            QSystemTrayIcon.Information,
+            7000,
+        )
+
     def _on_health(self, healthy: bool) -> None:
         if healthy:
             return
@@ -680,7 +714,7 @@ class PingApp:
     def _build_menu(self) -> None:
         menu = QMenu()
 
-        header = QAction(f"lolping {__version__}", menu)
+        header = QAction(f"DeepPing {__version__}", menu)
         header.setEnabled(False)
         menu.addAction(header)
         menu.addSeparator()
@@ -805,7 +839,7 @@ class PingApp:
 
     def _tooltip_text(self) -> str:
         state = "paused" if self._paused else "ready"
-        return f"lolping {__version__} \u2014 {state} \u2014 {self._trigger_hint()}"
+        return f"DeepPing {__version__} \u2014 {state} \u2014 {self._trigger_hint()}"
 
 
 # --------------------------------------------------------------------- self test
@@ -820,7 +854,7 @@ def run_self_test() -> int:
     """Headless smoke test used by tools/smoke_test.py and CI."""
     _apply_dpi_attributes()
     application = QApplication(sys.argv[:1])
-    application.setApplicationName("lolping")
+    application.setApplicationName("DeepPing")
     application.setQuitOnLastWindowClosed(False)
 
     config = Config()
@@ -859,7 +893,7 @@ def run_self_test() -> int:
 # -------------------------------------------------------------------------- cli
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        prog="lolping",
+        prog="DeepPing",
         description="League of Legends style ping wheel for the Windows desktop.",
     )
     parser.add_argument("--config", type=Path, default=None, help="use a different config file")
@@ -868,7 +902,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--debug", action="store_true", help="verbose logging to stderr")
     parser.add_argument("--self-test", action="store_true", help="run a headless smoke test and exit")
-    parser.add_argument("--version", action="version", version=f"lolping {__version__}")
+    parser.add_argument("--version", action="version", version=f"DeepPing {__version__}")
     args = parser.parse_args(argv)
 
     if args.self_test:
@@ -876,14 +910,14 @@ def main(argv: list[str] | None = None) -> int:
 
     setup_logging(args.debug)
     install_excepthook()
-    log.info("lolping %s", __version__)
+    log.info("DeepPing %s", __version__)
 
     _apply_dpi_attributes()
     _set_app_user_model_id()
 
     application = QApplication(sys.argv[:1])
     application.setApplicationName("lolping")
-    application.setApplicationDisplayName("lolping")
+    application.setApplicationDisplayName("DeepPing")
     application.setApplicationVersion(__version__)
     application.setQuitOnLastWindowClosed(False)
 

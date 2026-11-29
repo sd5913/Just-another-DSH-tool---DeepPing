@@ -38,6 +38,7 @@ from PyQt5.QtWidgets import (
     QWidget,
 )
 
+from . import dsh_environment
 from .assets import ICON_IDS, resolve_icon
 from .config import DEFAULT_SECTORS, MODIFIER_NAMES, SECTOR_COUNT, THEMES, Config
 from .hotkeys import parse_hotkey
@@ -387,7 +388,7 @@ class SettingsDialog(QDialog):
         self._sector_icon_combos: list[QComboBox] = []
         self._icon_widgets: list[QWidget] = []
 
-        self.setWindowTitle("lolping settings")
+        self.setWindowTitle("DeepPing settings")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
         self.setFixedSize(1010, 880)
 
@@ -605,7 +606,7 @@ class SettingsDialog(QDialog):
         button_row.addWidget(self._button_combo, 1)
         layout.addLayout(button_row)
 
-        self._suppress_check = QCheckBox("Reserve the trigger for lolping", group)
+        self._suppress_check = QCheckBox("Reserve the trigger for DeepPing", group)
         self._suppress_check.setToolTip(
             "Withhold the gesture from other windows so that dragging over the "
             "desktop cannot start a selection or an icon drag. While this is on, "
@@ -819,15 +820,23 @@ class SettingsDialog(QDialog):
         self._autostart_check = QCheckBox("Start with Windows", group)
         layout.addWidget(self._autostart_check)
 
-        self._start_settings_check = QCheckBox("Open settings when lolping starts", group)
+        self._start_settings_check = QCheckBox("Open settings when DeepPing starts", group)
         layout.addWidget(self._start_settings_check)
 
         self._dsh_check = QCheckBox("DSH mode (only injected slices selectable)", group)
         self._dsh_check.setToolTip(
             "Slices without an injected function are dimmed and cannot be selected.\n"
-            "Injected: Enemy Missing (region capture intent), On My Way (web search)."
+            "Injected: Enemy Missing (region capture intent), On My Way (web search).\n"
+            "Without DeepSeek Harness this option is saved but inactive."
         )
         layout.addWidget(self._dsh_check)
+        self._dsh_status = QLabel(dsh_environment.status_text(), group)
+        self._dsh_status.setWordWrap(True)
+        self._dsh_status.setStyleSheet("color: #b9c2cf;")
+        self._dsh_status.setToolTip(
+            "DeepPing works without DeepSeek Harness; the DSH integration is optional."
+        )
+        layout.addWidget(self._dsh_status)
 
         self._auto_paste_check = QCheckBox(
             "Paste captures into the image search automatically", group
