@@ -299,8 +299,20 @@ For more details during development, check out the docs.
   Python tests, 10 Node tests and the bilingual check pass.
 
 - Documentation was updated (README, PROCESS, docs/10): tarball installation,
-  attachment admission, the poisoning incident and the new-session routing. The
-  fix is not committed/pushed yet; the next step is the commit and then packaging
-  v0.5.0 (M2-M4 are still unreleased).
+  attachment admission, the poisoning incident and the new-session routing; all
+  of it ships in the v0.5.0 package below.
+
+- 11.29.2026
+
+# V0.5.0 Release Package
+
+- Packaged v0.5.0 for Windows with Python 3.12 and PyInstaller. This build
+  includes the M2 search tiers (text + image tabs, screenshot paste), the DSH
+  auto-followup with durable attachments, the Enemy Missing session choice
+  (CURRENT / NEW via Ctrl+N), plugin 0.1.4, the live settings preview, and the
+  hardened DSH focus. The build ran the test suite, the bilingual check and a
+  frozen offscreen self-test (including the texture check) before producing
+  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `fbf4ca5cb2050760409d8f45617d4feb0e0506fb835db8e86fcd0f285e9c678d`).
+- Published as a GitHub Release with the zip and checksum attached.
 
 - 11.29.2026

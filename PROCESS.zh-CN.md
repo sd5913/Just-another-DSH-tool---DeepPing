@@ -269,7 +269,18 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 当前这台机器验证通过：NEW SESSION 成功新建了一个会话并完成投递；插件日志只
   出现 `blocks=text+image`；253 项 Python 测试、10 项 Node 测试与双语检查全部通过。
 
-- 文档已更新（README、PROCESS、docs/10）：tarball 安装、附件准入、毒化事故与新会话路由。
-  下一步打 v0.5.0 包（M2–M4 仍未发布）。
+- 文档已更新（README、PROCESS、docs/10）：tarball 安装、附件准入、毒化事故与新会话路由；
+  全部内容已随下方的 v0.5.0 发布包发布。
+
+- 11.29.2026
+
+# V0.5.0 发布包
+
+- 用 Python 3.12 + PyInstaller 打出 v0.5.0 Windows 包。该版本包含 M2 搜索档位
+  （文本 + 图片双页、截图粘贴）、带持久附件的 DSH 自动跟进、Enemy Missing 会话选择
+  （CURRENT / NEW 走 Ctrl+N）、插件 0.1.4、设置窗口实时预览以及加固后的 DSH 聚焦。
+  打包前跑了测试套件、双语检查与冻结版无界面自检（含纹理检查），产物为
+  `release/lolping-0.5.0-win64.zip`（36.7 MB，sha256 `fbf4ca5cb2050760409d8f45617d4feb0e0506fb835db8e86fcd0f285e9c678d`）。
+- 已作为 GitHub Release 发布，附上 zip 与校验和。
 
 - 11.29.2026

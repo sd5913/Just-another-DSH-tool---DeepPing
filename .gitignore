@@ -24,3 +24,5 @@ build/_work/
 assets/icons/*.png
 assets/icons/*.ico
 assets/icons/*.jpg
+!release/lolping-0.5.0-win64.zip
+!release/lolping-0.5.0-win64.zip.sha256

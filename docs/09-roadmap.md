@@ -130,3 +130,4 @@ line: it consumes intents, not the game.
 | Stale version / default-sector claims in README corrected, with tests that keep them correct | v0.3.4 docs |
 | Jarvis data-instrument theme, DSH mode, intent pipeline, region capture, OCR text search, live settings preview | v0.4.0 |
 | DSH bundle skeleton `plugin/lolping-intents` (tool + tailer + Node tests) | v0.4.0 |
+| v0.5.0 Windows package and GitHub Release (M2-M4, plugin 0.1.4) | v0.5.0 |

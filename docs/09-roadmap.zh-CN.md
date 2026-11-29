@@ -114,3 +114,4 @@
 | 修正 README 中过期的版本号/默认扇区说法，并用测试固定 | v0.3.4 文档 |
 | Jarvis 数据仪表主题、DSH 模式、意图管线、区域截图、OCR 文本搜索、设置窗口实时预览 | v0.4.0 |
 | DSH 插件骨架 `plugin/lolping-intents`（工具 + tailer + Node 测试） | v0.4.0 |
+| v0.5.0 Windows 安装包与 GitHub Release（M2–M4、插件 0.1.4） | v0.5.0 |
