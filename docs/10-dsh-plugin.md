@@ -83,6 +83,19 @@ After installation the row appears as **LoLPing intents**.
 The bundle installer (`plugin_manager` / Settings → Plugins) can also be used
 with the packed `.tgz`.
 
+## Without DSH
+
+DeepPing runs fully without DeepSeek Harness:
+
+- every sector stays selectable; no capture or intent file is created;
+- the optional bundle is not announced and no DSH window is touched;
+- if DSH mode is on in the config, DeepPing shows a single tray notice per
+  version saying DSH mode is inactive and the normal wheel is kept;
+- Settings shows `DeepSeek Harness not detected` next to the DSH mode toggle.
+
+Nothing in this document is required to use the wheel. The steps below only
+apply once DSH is installed.
+
 ## Verify
 
 1. Plugin row shows the title/icon above;

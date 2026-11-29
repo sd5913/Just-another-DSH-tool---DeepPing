@@ -284,3 +284,26 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 已作为 GitHub Release 发布，附上 zip 与校验和。
 
 - 11.29.2026
+
+# V0.5.1：DeepPing 命名与无 DSH 环境行为
+
+- 用户可见名称改为 DeepPing（Python 包名、配置路径与 executable 仍保留历史 lolping
+  名称，避免升级断档）。
+- DeepPing 不再假设一定装了 DeepSeek Harness：新增环境探测模块，检查安装目录、
+  ~/.dsh profiles 与 dsh 启动器。没有 DSH 时 DSH 模式仅保存而不生效，八个扇区仍可选，
+  不会提示安装插件，并只提示一次当前状态；设置页在开关旁显示 DSH/插件状态。有 DSH 时
+  行为与之前一致，状态行区分缺失 / 过期 / 就绪。
+- 测试覆盖四种环境状态且不依赖本机安装 DSH；overlay 测试显式固定"DSH 存在"。
+
+- 11.29.2026
+
+# V0.5.1 发布包
+
+- v0.5.1 启用 DeepPing 显示名与无 DSH 环境行为：没有 DeepSeek Harness 时 DSH 模式不生效，
+  八个扇区仍可选，并只提示一次；设置页显示 DSH 与插件状态。
+- 附件：``lolping-0.5.1-win64.zip``（36.7 MB，sha256 ``1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836``），以及可选的
+  ``lolping-intents-0.1.4.tgz`` 与 ``install_dsh_plugin.ps1``。没有 DSH 时安装脚本会
+  拒绝运行并说明原因。
+- 构建过程跑过测试套件、双语检查与冻结版自检。
+
+- 11.29.2026

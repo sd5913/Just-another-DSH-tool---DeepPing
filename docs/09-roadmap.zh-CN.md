@@ -115,3 +115,4 @@
 | Jarvis 数据仪表主题、DSH 模式、意图管线、区域截图、OCR 文本搜索、设置窗口实时预览 | v0.4.0 |
 | DSH 插件骨架 `plugin/lolping-intents`（工具 + tailer + Node 测试） | v0.4.0 |
 | v0.5.0 Windows 安装包与 GitHub Release（M2–M4、插件 0.1.4） | v0.5.0 |
+| v0.5.1 DeepPing 显示名与无 DSH 环境降级（DSH 模式不生效、设置状态行） | v0.5.1 |

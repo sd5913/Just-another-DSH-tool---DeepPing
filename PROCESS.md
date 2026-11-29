@@ -316,3 +316,30 @@ For more details during development, check out the docs.
 - Published as a GitHub Release with the zip and checksum attached.
 
 - 11.29.2026
+
+# V0.5.1: DeepPing name and no-DSH behaviour
+
+- The user-facing name is now DeepPing (the Python package, config paths and
+  executable keep the historical lolping name for upgrade compatibility).
+- DeepPing no longer assumes DeepSeek Harness: a new detection module checks the
+  install directory, ~/.dsh profiles and the dsh launcher. Without DSH the DSH
+  mode is saved but inactive, all eight sectors stay selectable, the optional
+  plugin is never announced, and a single notice explains the state. Settings
+  shows the DSH/plugin status next to the toggle. With DSH present, DSH mode
+  behaves as before and the status row reports missing / outdated / ready plugin.
+- Tests cover the four environment states without requiring DSH to be installed;
+  overlay tests pin the DSH-present state explicitly.
+
+- 11.29.2026
+
+# V0.5.1 Release Package
+
+- v0.5.1 ships the DeepPing display name and the no-DSH behaviour: without
+  DeepSeek Harness, DSH mode stays inactive, all sectors remain selectable and a
+  one-time notice explains it. Settings shows the DSH and plugin status.
+- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836``) plus the
+  optional ``lolping-intents-0.1.4.tgz`` and ``install_dsh_plugin.ps1``. The
+  installer refuses to run when DSH is missing and explains why.
+- Build ran the test suite, the bilingual check and the frozen self-test.
+
+- 11.29.2026

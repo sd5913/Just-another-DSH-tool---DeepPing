@@ -1,36 +1,37 @@
 [English](README.md) | 简体中文
 
-# 又一个LOLping样子的DSH插件
+# DeepPing
 
-一个 Windows 11 桌面端的"标记轮盘"叠加层，视觉风格参考《英雄联盟》的 ping 轮盘。
+**DeepPing**（原 *lolping*；Python 包名与数据目录仍叫 `lolping`）是一个 Windows 11
+桌面端的"标记轮盘"叠加层，视觉风格参考《英雄联盟》的 ping 轮盘。
 按住一个修饰键和鼠标键，朝八个带标签的扇形之一拖动，然后松开。轮盘关闭，一段短促的
 爆裂动画确认你的选择，这次标记被追加到本地日志文件。
 
-**lolping 不是游戏内工具。** 它不读写《英雄联盟》的内存，不注入游戏进程、不与游戏进程
-通信，不使用 Riot API；lolping 进程本身不建立任何网络连接（没有 socket、HTTP、DNS 或
+**DeepPing 不是游戏内工具。** 它不读写《英雄联盟》的内存，不注入游戏进程、不与游戏进程
+通信，不使用 Riot API；DeepPing 进程本身不建立任何网络连接（没有 socket、HTTP、DNS 或
 遥测）。它只是一个普通的桌面叠加层：在鼠标位置画一个半透明轮盘，并把用户选中的标记记录
 到本地 JSONL 文件。唯一可能触发的网络行为是刻意的、由用户发起的：DSH 模式下提交
-On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由浏览器发出，而不是 lolping；
-可选的 DSH 插件只读取本地意图文件，并把截图交给 DSH agent；agent 的模型流量属于 DSH，不属于 lolping。
+On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由浏览器发出，而不是 DeepPing；
+可选的 DSH 插件只读取本地意图文件，并把截图交给 DSH agent；agent 的模型流量属于 DSH，不属于 DeepPing。
 
 本项目不附带任何第三方美术或音频资源。扇区图标是 `src/lolping/assets.py` 里用
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.0**
+- 版本：**0.5.1**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
-- 无其他运行时依赖；lolping 自身不建立网络连接（搜索由默认浏览器完成）
-- 最新发布：**v0.5.0**（Windows 安装包 + GitHub Release）。
+- 无其他运行时依赖；DeepPing 自身不建立网络连接（搜索由默认浏览器完成）
+- 最新发布：**v0.5.1**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.0** —— `lolping-0.5.0-win64.zip`，36.7 MB，SHA-256
-`fbf4ca5cb2050760409d8f45617d4feb0e0506fb835db8e86fcd0f285e9c678d`。
+**Windows v0.5.1** —— `lolping-0.5.1-win64.zip`，36.7 MB，SHA-256
+`1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.0-win64.zip](release/lolping-0.5.0-win64.zip)
-- [GitHub Release v0.5.0](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.0)
+- [下载 lolping-0.5.1-win64.zip](release/lolping-0.5.1-win64.zip)
+- [GitHub Release v0.5.1](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.1)
 
 
 
@@ -88,7 +89,7 @@ python -m venv .venv
 pip install -r requirements.txt
 
 $env:PYTHONPATH = "src"   # 直接从源码运行，无需安装
-python -m lolping
+python -m DeepPing
 ```
 
 已经有代码了？跳过前两行，直接 `cd` 进入包含 `src`、`requirements.txt` 和
@@ -124,7 +125,7 @@ python -m lolping
 ## 命令行
 
 ```text
-python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
+python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 ```
 
 | 参数 | 含义 |
@@ -167,10 +168,10 @@ python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
 
 - **独占全屏。** Windows 桌面叠加层通常无法显示在独占全屏应用之上。若需要看到轮盘，
   请以无边框或窗口化模式运行游戏。
-- **管理员权限窗口。** 在 Windows 的用户界面特权隔离（UIPI）下，普通权限的 lolping
+- **管理员权限窗口。** 在 Windows 的用户界面特权隔离（UIPI）下，普通权限的 DeepPing
   无法绘制在管理员权限窗口之上，也收不到这些窗口的输入。必要时请以相同或更高的完整性
-  级别运行 lolping。
-- **全局输入钩子。** 部分安全软件会限制全局鼠标/键盘钩子。lolping 会监控并重启失效的
+  级别运行 DeepPing。
+- **全局输入钩子。** 部分安全软件会限制全局鼠标/键盘钩子。DeepPing 会监控并重启失效的
   监听器，但可能需要在安全软件中将其加入白名单。
 - **触发冲突。** Alt + 鼠标左键被一些应用用作自己的快捷键。触发方式可配置，请在设置中
   更改。
@@ -178,10 +179,12 @@ python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
   打断上一个。对于短音效而言这是刻意的取舍，不是缺陷。
 - **图片搜索。** 图片搜索页依赖浏览器接受粘贴的截图（Google Lens 可以）。如果关闭了
   自动粘贴，或浏览器没有获得焦点，请在图片搜索页手动按 Ctrl+V。
+- **DSH 是可选项。** 没有 DeepSeek Harness 时 DeepPing 仍完整可用；此时打开 DSH 模式
+  会保留普通轮盘，并只提示一次。
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.0 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.1 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 ## 许可证
@@ -190,6 +193,6 @@ MIT 许可证。见仓库根目录的 `LICENSE` 文件。
 
 ## Riot Games 免责声明
 
-此 lolping 未获得 Riot Games 的认可，也不代表 Riot Games 或任何正式参与制作或管理
+此 DeepPing 未获得 Riot Games 的认可，也不代表 Riot Games 或任何正式参与制作或管理
 《英雄联盟》的人士的观点或意见。《英雄联盟》与 Riot Games 是 Riot Games, Inc. 的商标
 或注册商标。

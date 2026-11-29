@@ -1,43 +1,44 @@
 English | [简体中文](README.zh-CN.md)
 
-# Just another LoL ping like DSH tool
+# DeepPing
 
-A desktop ping-wheel overlay for Windows 11, in the visual style of the League
+**DeepPing** (formerly *lolping*; the Python package and data folder are still
+named `lolping`) is a desktop ping-wheel overlay for Windows 11, in the visual style of the League
 of Legends ping wheel. Hold a modifier key and a mouse button, drag toward one
 of eight labelled sectors, and release. The wheel closes, a short burst confirms
 the choice, and the ping is appended to a local log file.
 
-**lolping is not an in-game tool.** It does not read or write League of Legends
+**DeepPing is not an in-game tool.** It does not read or write League of Legends
 memory, does not inject into or communicate with the game process, does not use
-the Riot API, and the lolping process itself opens no network connections: no
+the Riot API, and the DeepPing process itself opens no network connections: no
 sockets, HTTP, DNS or telemetry. It is an ordinary desktop overlay: it draws a
 translucent wheel at the mouse cursor and records the ping the user picked in a
 local JSONL file. The one network-adjacent action is deliberate and
 user-triggered: in DSH mode, committing **On My Way** hands a search URL to the
 default browser, so the request is made by that browser, not by lolping. The
-optional DSH bundle reads local intent files and hands captures to the DSH agent; any model traffic from that agent is DSH's, not lolping's.
+optional DSH bundle reads local intent files and hands captures to the DSH agent; any model traffic from that agent is DSH's, not DeepPing's.
 
 The project ships no third-party artwork or audio. Slice icons are original
 vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.0**
+- Version: **0.5.1**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
-- No other runtime dependencies; lolping itself makes no network connections
+- No other runtime dependencies; DeepPing itself makes no network connections
   (DSH-mode searches open the default browser, which does)
-- Latest release: **v0.5.0** (Windows package + GitHub Release).
+- Latest release: **v0.5.1** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.0** - `lolping-0.5.0-win64.zip`, 36.7 MB, SHA-256
-`fbf4ca5cb2050760409d8f45617d4feb0e0506fb835db8e86fcd0f285e9c678d`.
+**Windows v0.5.1** - `lolping-0.5.1-win64.zip`, 36.7 MB, SHA-256
+`1ab4e2d87e1532d444479f5972b38fa6841a4a1d3a793e390099f67dd8333836`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
-- [Download lolping-0.5.0-win64.zip](release/lolping-0.5.0-win64.zip)
-- [GitHub Release v0.5.0](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.0)
+- [Download lolping-0.5.1-win64.zip](release/lolping-0.5.1-win64.zip)
+- [GitHub Release v0.5.1](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.1)
 
 
 
@@ -110,13 +111,13 @@ python -m venv .venv
 pip install -r requirements.txt
 
 $env:PYTHONPATH = "src"   # run from the source tree without installing it
-python -m lolping
+python -m DeepPing
 ```
 
 Already have the files? Skip the first two lines and `cd` into the folder that
 contains `src`, `requirements.txt` and `pyproject.toml`.
 
-lolping starts in the system tray. Hold **Alt**, press and hold the **left
+DeepPing starts in the system tray. Hold **Alt**, press and hold the **left
 mouse button**, drag away from the cursor position, and release over the sector
 you want. Press **Esc**, click the right mouse button, or release within the
 dead zone to cancel. **Ctrl+Shift+Q** pauses or resumes pinging; quit from the tray menu.
@@ -153,7 +154,7 @@ any slice in Settings. A custom PNG can replace a slice's icon; see
 ## Command line
 
 ```text
-python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
+python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 ```
 
 | Flag | Meaning |
@@ -198,11 +199,11 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   over an application that holds the display in exclusive fullscreen mode.
   Run the game in borderless or windowed mode if the wheel must be visible.
 - **Elevated windows.** Under Windows User Interface Privilege Isolation, a
-  normal-privilege lolping cannot draw over, or receive input from, windows
-  running as administrator. Run lolping at the same or a higher integrity level
+  normal-privilege DeepPing cannot draw over, or receive input from, windows
+  running as administrator. Run DeepPing at the same or a higher integrity level
   when this is required.
 - **Global input hooks.** Some security software restricts global mouse and
-  keyboard hooks. lolping supervises and restarts a dead listener, but the
+  keyboard hooks. DeepPing supervises and restarts a dead listener, but the
   application may need to be allow-listed.
 - **Trigger conflicts.** Alt + left mouse button is used by some applications
   for their own shortcuts. The trigger is configurable; change it in Settings.
@@ -212,11 +213,13 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
 - **Image search.** The image tab relies on the browser accepting a pasted
   screenshot (Google Lens does). If auto-paste is off, or the browser does not
   take focus, press Ctrl+V in that tab yourself.
+- **DSH is optional.** DeepPing runs fully without DeepSeek Harness; enabling
+  DSH mode without DSH keeps the normal wheel and shows a one-time notice.
 - **DSH bundle.** `plugin/lolping-intents` must be installed from a packed
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.0, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.1, no game awareness, no
   team or room features, no cross-platform support.
 
 ## License
@@ -225,7 +228,7 @@ MIT License. See the `LICENSE` file in the repository root.
 
 ## Riot Games disclaimer
 
-This lolping is not endorsed by Riot Games and does not reflect the views or
+This DeepPing is not endorsed by Riot Games and does not reflect the views or
 opinions of Riot Games or anyone officially involved in producing or managing
 League of Legends. League of Legends and Riot Games are trademarks or
 registered trademarks of Riot Games, Inc.
