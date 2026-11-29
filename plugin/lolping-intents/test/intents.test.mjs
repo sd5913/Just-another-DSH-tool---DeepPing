@@ -117,11 +117,14 @@ test("pickLatestSession returns the newest live session", () => {
   assert.equal(pickLatestSession(undefined), undefined);
 });
 
-test("enemyMissingPrompt mentions the ping and region", () => {
+test("enemyMissingPrompt keeps the vision instruction focused", () => {
   const prompt = enemyMissingPrompt({ ...SAMPLE, x: 100, y: 200 });
+  assert.match(prompt, /DeepPing vision ping/);
   assert.match(prompt, /Enemy Missing/);
   assert.match(prompt, /100,200/);
-  assert.match(prompt, /640/);
+  assert.match(prompt, /Not a game view/);
+  assert.doesNotMatch(prompt, /Session choice/);
+  assert.doesNotMatch(prompt, /cannot start one/);
 });
 
 test("newestSessionAfter only returns sessions created after the intent", () => {

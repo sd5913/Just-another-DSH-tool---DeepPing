@@ -25,13 +25,13 @@ class DshEnvironmentTests(unittest.TestCase):
     def test_outdated_plugin(self) -> None:
         with (
             mock.patch.object(env, "dsh_present", return_value=True),
-            mock.patch.object(env, "plugin_version", return_value="0.1.3"),
+            mock.patch.object(env, "plugin_version", return_value="0.1.4"),
         ):
             self.assertEqual(env.plugin_status(), env.STATUS_OUTDATED)
             self.assertIn("older", env.status_text())
 
     def test_current_and_newer_plugin(self) -> None:
-        for version in ("0.1.4", "0.2.0"):
+        for version in ("0.1.5", "0.2.0"):
             with (
                 mock.patch.object(env, "dsh_present", return_value=True),
                 mock.patch.object(env, "plugin_version", return_value=version),
@@ -49,7 +49,7 @@ class DshEnvironmentTests(unittest.TestCase):
         self.assertFalse(env.dsh_mode_active(config))
 
     def test_version_tuple(self) -> None:
-        self.assertEqual(env._version_tuple("0.1.4"), (0, 1, 4))
+        self.assertEqual(env._version_tuple("0.1.5"), (0, 1, 5))
         self.assertEqual(env._version_tuple("v0.5.1"), (0, 5, 1))
         self.assertEqual(env._version_tuple("bogus"), (0,))
 

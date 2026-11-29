@@ -117,17 +117,12 @@ export function newestSessionNotIn(store, seen) {
 export function enemyMissingPrompt(intent) {
   const region = Array.isArray(intent?.region) ? intent.region.join(" x ") : "unknown";
   const when = intent?.ts ?? "unknown time";
-  const session = intent?.session === "new" ? "new-session" : "current-session";
   return [
-    "LoLPing ping: **Enemy Missing**.",
-    `Captured at ${when}; region centre ${intent?.x ?? "?"},${intent?.y ?? "?"} (${region}).`,
-    `Session choice: ${session}.`,
-    "The attached screenshot is the area around the ping. Briefly analyse what it shows",
-    "and tell me anything worth acting on; keep it short.",
-    session === "new-session"
-      ? "The user asked for a new session; if this chat cannot start one, answer here and say so."
-      : "",
-  ]
-    .filter(Boolean)
-    .join(" ");
+    "[DeepPing vision ping]",
+    `The user pinged the "Enemy Missing" sector at screen position ${intent?.x ?? "?"},${intent?.y ?? "?"} at ${when}.`,
+    "Attached is a screenshot of the area around the cursor.",
+    "Your job: in 1-2 sentences, say what game-relevant information is visible and what to do about it.",
+    'If this is not a game view (browser, coursework, desktop, etc.), reply only with "Not a game view." and stop.',
+    "Do not discuss the DeepPing/DSH session mechanism, do not mention the ping label mismatch, and do not ask follow-up questions.",
+  ].join(" ");
 }

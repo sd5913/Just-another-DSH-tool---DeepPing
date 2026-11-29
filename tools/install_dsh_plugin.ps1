@@ -98,7 +98,7 @@ if ($Uninstall) {
 }
 
 if (-not $Tarball) {
-    $Tarball = Join-Path $PSScriptRoot "lolping-intents-0.1.4.tgz"
+    $Tarball = Join-Path $PSScriptRoot "lolping-intents-0.1.5.tgz"
 }
 if (-not (Test-Path $Tarball)) {
     Write-Host "Plugin tarball not found next to this script: $Tarball" -ForegroundColor Red
