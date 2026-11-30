@@ -121,7 +121,7 @@ test("enemyMissingPrompt keeps the vision instruction focused", () => {
   const prompt = enemyMissingPrompt({ ...SAMPLE, x: 100, y: 200 });
   assert.match(prompt, /DeepPing ping: Enemy Missing/);
   assert.match(prompt, /Enemy Missing/);
-  assert.match(prompt, /Not a game view/);
+  assert.match(prompt, /Nothing actionable/);
   assert.doesNotMatch(prompt, /Session choice/);
   assert.doesNotMatch(prompt, /cannot start one/);
 });

@@ -117,8 +117,9 @@ export function newestSessionNotIn(store, seen) {
 export function enemyMissingPrompt(intent) {
   return [
     "[DeepPing ping: Enemy Missing]",
-    "Attached is a screenshot around the cursor.",
-    "In 1-2 sentences, state any game-relevant information.",
-    'If this is not a game view, reply only with "Not a game view."',
+    "Attached is a screenshot of the area around the cursor at ping time.",
+    "In 1-2 sentences, say what is visible and what, if anything, is worth acting on.",
+    "Do not discuss the ping or session mechanism.",
+    'If the screenshot is not informative, reply only with "Nothing actionable."',
   ].join(" ");
 }

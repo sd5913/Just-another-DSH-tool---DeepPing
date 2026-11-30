@@ -338,7 +338,7 @@ For more details during development, check out the docs.
   DeepSeek Harness, DSH mode stays inactive, all sectors remain selectable and a
   one-time notice explains it. Settings shows the DSH and plugin status.
 - Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``b0be2546ebf8f2ec19c058196cfb6a70f613c1b1e970bf6fc5e72e270b1faa39``) plus the
-  optional ``lolping-intents-0.1.6.tgz`` and ``install_dsh_plugin.ps1``. The
+  optional ``lolping-intents-0.1.7.tgz`` and ``install_dsh_plugin.ps1``. The
   installer refuses to run when DSH is missing and explains why.
 - Build ran the test suite, the bilingual check and the frozen self-test.
 
@@ -373,10 +373,22 @@ For more details during development, check out the docs.
   was "0 ZO" from a desktop icon) and open a nonsense web search. A plausibility
   check now requires real letters or at least two CJK characters; rejected text
   falls back to image search, where the screenshot itself is the query.
-- The optional plugin is 0.1.6: its Enemies Missing prompt is now only the ping
-  name, the screenshot note and the 1-2 sentence answer rule, so the model does
-  not receive time, pixel coordinates or session metadata.
+- The optional plugin is 0.1.7: the follow-up prompt is slice-agnostic - label,
+  screenshot, one sentence asking what is visible and worth acting on, and the
+  "Nothing actionable." fallback. It makes no game assumptions and sends no
+  time, pixel coordinates or session metadata.
 - Tests cover the reported "0 ZO" case, valid queries (Latin, CJK, game names)
   and the routing fallback.
+
+- 11.30.2026
+
+# V0.5.2 hotfix: generic plugin prompt (0.1.7)
+
+- The follow-up prompt had briefly assumed a League of Legends screen and asked
+  for "game-relevant information". That was wrong: lolping-intents is a general
+  vision bridge for any ping label, not a game recogniser. The prompt now only
+  describes the screenshot around the cursor, asks what is visible and worth
+  acting on in 1-2 sentences, forbids discussing the ping/session mechanism, and
+  uses "Nothing actionable." when the image says nothing.
 
 - 11.30.2026
