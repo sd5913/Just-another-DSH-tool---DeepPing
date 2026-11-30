@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from urllib.parse import quote_plus
 
+from . import ocr
 from .config import Config
 
 #: Kept in sync with ``ocr.HIGH_CONFIDENCE`` / ``ocr.LOW_CONFIDENCE``.
@@ -45,6 +46,8 @@ def decide(text: str, score: int) -> SearchDecision:
     query = (text or "").strip()
     if not query or score < LOW_CONFIDENCE:
         return SearchDecision("image", query, score, "no usable text")
+    if not ocr.plausible_query(query):
+        return SearchDecision("image", query, score, "implausible text")
     if score >= HIGH_CONFIDENCE:
         return SearchDecision("text", query, score, "confident text")
     return SearchDecision("both", query, score, "ambiguous text")

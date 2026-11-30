@@ -32,7 +32,7 @@ contains no Riot Games assets and no binary media files.
 ## Download
 
 **Windows v0.5.2** - `lolping-0.5.2-win64.zip`, 36.7 MB, SHA-256
-`31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82`.
+`b0be2546ebf8f2ec19c058196cfb6a70f613c1b1e970bf6fc5e72e270b1faa39`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.

@@ -170,6 +170,22 @@ def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", value).strip()
 
 
+def plausible_query(text: str) -> bool:
+    """Reject OCR rubble such as "0 ZO" before it becomes a text search."""
+    value = clean_query(text)
+    if not value:
+        return False
+    cjk = sum(1 for ch in value if _CJK[0] <= ch <= _CJK[-1])
+    latin = sum(1 for ch in value if ch.isascii() and ch.isalpha())
+    letters = cjk + latin
+    if cjk >= 2:
+        return True
+    if letters < 3:
+        return False
+    tokens = re.findall(r"[A-Za-z]+", value)
+    return any(len(token) >= 3 for token in tokens) or letters >= 4
+
+
 _LABEL_RE = re.compile(r"(专辑|歌手|作者|搜索|评分)\s*[:：]\s*")
 
 

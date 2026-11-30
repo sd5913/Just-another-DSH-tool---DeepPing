@@ -119,9 +119,8 @@ test("pickLatestSession returns the newest live session", () => {
 
 test("enemyMissingPrompt keeps the vision instruction focused", () => {
   const prompt = enemyMissingPrompt({ ...SAMPLE, x: 100, y: 200 });
-  assert.match(prompt, /DeepPing vision ping/);
+  assert.match(prompt, /DeepPing ping: Enemy Missing/);
   assert.match(prompt, /Enemy Missing/);
-  assert.match(prompt, /100,200/);
   assert.match(prompt, /Not a game view/);
   assert.doesNotMatch(prompt, /Session choice/);
   assert.doesNotMatch(prompt, /cannot start one/);

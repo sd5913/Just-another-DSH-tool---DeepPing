@@ -115,14 +115,10 @@ export function newestSessionNotIn(store, seen) {
 
 /** Prompt sent to the agent for an Enemy Missing capture. */
 export function enemyMissingPrompt(intent) {
-  const region = Array.isArray(intent?.region) ? intent.region.join(" x ") : "unknown";
-  const when = intent?.ts ?? "unknown time";
   return [
-    "[DeepPing vision ping]",
-    `The user pinged the "Enemy Missing" sector at screen position ${intent?.x ?? "?"},${intent?.y ?? "?"} at ${when}.`,
-    "Attached is a screenshot of the area around the cursor.",
-    "Your job: in 1-2 sentences, say what game-relevant information is visible and what to do about it.",
-    'If this is not a game view (browser, coursework, desktop, etc.), reply only with "Not a game view." and stop.',
-    "Do not discuss the DeepPing/DSH session mechanism, do not mention the ping label mismatch, and do not ask follow-up questions.",
+    "[DeepPing ping: Enemy Missing]",
+    "Attached is a screenshot around the cursor.",
+    "In 1-2 sentences, state any game-relevant information.",
+    'If this is not a game view, reply only with "Not a game view."',
   ].join(" ");
 }

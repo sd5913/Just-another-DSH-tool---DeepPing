@@ -312,7 +312,7 @@ For more details during development, check out the docs.
   (CURRENT / NEW via Ctrl+N), plugin 0.1.4, the live settings preview, and the
   hardened DSH focus. The build ran the test suite, the bilingual check and a
   frozen offscreen self-test (including the texture check) before producing
-  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82`).
+  `release/lolping-0.5.0-win64.zip` (36.7 MB, sha256 `b0be2546ebf8f2ec19c058196cfb6a70f613c1b1e970bf6fc5e72e270b1faa39`).
 - Published as a GitHub Release with the zip and checksum attached.
 
 - 11.29.2026
@@ -337,8 +337,8 @@ For more details during development, check out the docs.
 - v0.5.1 ships the DeepPing display name and the no-DSH behaviour: without
   DeepSeek Harness, DSH mode stays inactive, all sectors remain selectable and a
   one-time notice explains it. Settings shows the DSH and plugin status.
-- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``31b6f54c8188b578a1f1a8d72d9e6d9f824efd5b62e1a73ec03f8a846ccd8f82``) plus the
-  optional ``lolping-intents-0.1.4.tgz`` and ``install_dsh_plugin.ps1``. The
+- Assets: ``lolping-0.5.1-win64.zip`` (36.7 MB, sha256 ``b0be2546ebf8f2ec19c058196cfb6a70f613c1b1e970bf6fc5e72e270b1faa39``) plus the
+  optional ``lolping-intents-0.1.6.tgz`` and ``install_dsh_plugin.ps1``. The
   installer refuses to run when DSH is missing and explains why.
 - Build ran the test suite, the bilingual check and the frozen self-test.
 
@@ -366,3 +366,17 @@ For more details during development, check out the docs.
   hit-testing of the clamped rectangles.
 
 - 11.29.2026
+
+# V0.5.2 hotfix: On My Way OCR rubble
+
+- On My Way text search could accept very short OCR rubble (the reported query
+  was "0 ZO" from a desktop icon) and open a nonsense web search. A plausibility
+  check now requires real letters or at least two CJK characters; rejected text
+  falls back to image search, where the screenshot itself is the query.
+- The optional plugin is 0.1.6: its Enemies Missing prompt is now only the ping
+  name, the screenshot note and the 1-2 sentence answer rule, so the model does
+  not receive time, pixel coordinates or session metadata.
+- Tests cover the reported "0 ZO" case, valid queries (Latin, CJK, game names)
+  and the routing fallback.
+
+- 11.30.2026

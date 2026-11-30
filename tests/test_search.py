@@ -120,3 +120,17 @@ class TestIntentFields(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_garbage_ocr_goes_to_image_search(self) -> None:
+        decision = search.decide("0 ZO", 92)
+        self.assertEqual(decision.mode, "image")
+        self.assertEqual(decision.reason, "implausible text")
+        self.assertEqual(search.urls_for(decision), [search.image_search_url()])
+
+    def test_plausible_queries_survive(self) -> None:
+        for query in ("Victoria Harbour", "GTA 5", "极限竞速", "Bilibili"):
+            self.assertTrue(ocr.plausible_query(query), query)
+
+    def test_short_ocr_rubble_is_rejected(self) -> None:
+        for query in ("0 ZO", "M7", "x", "  ", "12"):
+            self.assertFalse(ocr.plausible_query(query), query)
