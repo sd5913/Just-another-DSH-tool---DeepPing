@@ -83,6 +83,15 @@ After installation the row appears as **LoLPing intents**.
 The bundle installer (`plugin_manager` / Settings → Plugins) can also be used
 with the packed `.tgz`.
 
+## Custom follow-up prompt
+
+DeepPing writes the resolved prompt into the intent record's `prompt` field. Edit
+it in **Settings -> DSH follow-up prompt**; `{label}` is replaced with the ping
+name (for example `Enemy Missing`). Leave it blank or use **Reset prompt** to
+restore the built-in text. The optional bundle (0.1.8+) uses `intent.prompt` when
+present and falls back to its own copy of the default, so app and plugin can be
+updated independently.
+
 ## Without DSH
 
 DeepPing runs fully without DeepSeek Harness:

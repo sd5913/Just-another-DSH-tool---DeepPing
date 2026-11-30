@@ -39,6 +39,7 @@ from PyQt5.QtWidgets import (
 
 from . import (
     __version__,
+    prompting,
     actions,
     assets,
     autostart,
@@ -591,6 +592,7 @@ class PingApp:
         score: int = 0,
         mode: str = "",
         session: str = "",
+        prompt: str = "",
     ) -> None:
         record = intent.make_record(
             sector=self._sector_index(name),
@@ -604,6 +606,7 @@ class PingApp:
             score=score,
             mode=mode,
             session=session,
+            prompt=prompt,
         )
         try:
             path = intent.append_intent(record)
@@ -637,6 +640,9 @@ class PingApp:
             region=region,
             screenshot=str(destination) if saved else "",
             session=session_choice,
+            prompt=prompting.resolve_followup_prompt(
+                getattr(self._config, "dsh_followup_prompt", ""), name
+            ),
         )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.

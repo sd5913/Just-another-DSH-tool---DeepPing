@@ -142,3 +142,8 @@ test("newestSessionNotIn finds only sessions absent from the snapshot", () => {
   assert.equal(newestSessionNotIn(store, new Set(["old"])), fresh);
   assert.equal(newestSessionNotIn(store, new Set(["old", "fresh"])), undefined);
 });
+
+test("enemyMissingPrompt prefers the prompt stored in the intent", () => {
+  const prompt = enemyMissingPrompt({ ...SAMPLE, prompt: "Custom follow-up {label}" });
+  assert.equal(prompt, "Custom follow-up {label}");
+});

@@ -392,3 +392,15 @@ For more details during development, check out the docs.
   uses "Nothing actionable." when the image says nothing.
 
 - 11.30.2026
+
+# V0.5.3: configurable DSH follow-up prompt
+
+- The follow-up text is a user setting (`dsh_followup_prompt`) with a multiline
+  editor and a Reset button in Settings. `{label}` is substituted with the ping
+  name; blank falls back to the built-in text. The app writes the resolved prompt
+  into the intent record, and plugin 0.1.8 prefers that field, so custom prompts
+  need neither a plugin reinstall nor a DSH config edit.
+- The built-in default is the slice-agnostic prompt from 0.1.7: describe what is
+  visible and worth acting on, with no game assumptions or session metadata.
+
+- 11.30.2026

@@ -53,6 +53,7 @@ def make_record(
     score: int = 0,
     mode: str = "",
     session: str = "",
+    prompt: str = "",
 ) -> dict[str, Any]:
     return {
         "ts": dt.datetime.now().astimezone().isoformat(timespec="milliseconds"),
@@ -68,6 +69,7 @@ def make_record(
         "score": int(score),
         "mode": mode,
         "session": session,
+        "prompt": prompt,
     }
 
 

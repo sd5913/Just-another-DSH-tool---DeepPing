@@ -13,6 +13,8 @@ import logging
 import os
 import tempfile
 from dataclasses import asdict, dataclass, field
+
+from .prompting import DEFAULT_DSH_FOLLOWUP_PROMPT
 from pathlib import Path
 from typing import Any
 
@@ -115,6 +117,8 @@ class Config:
     #: DSH mode: only slices with an injected action stay selectable while
     #: DeepSeek Harness is installed; without DSH the normal wheel is kept.
     dsh_mode: bool = False
+    #: Template for the DSH follow-up; ``{label}`` is replaced by the ping name.
+    dsh_followup_prompt: str = DEFAULT_DSH_FOLLOWUP_PROMPT
     #: Version for which the "DSH not installed" notice was already shown.
     dsh_missing_notified: str = ""
     #: Paste the captured screenshot into the image-search tab (M2 search).
@@ -193,6 +197,9 @@ class Config:
             _number(data.get("jarvis_backdrop"), 0, 100, config.jarvis_backdrop)
         )
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
+        prompt = data.get("dsh_followup_prompt")
+        if isinstance(prompt, str) and prompt.strip():
+            config.dsh_followup_prompt = prompt
         notified = data.get("dsh_missing_notified")
         config.dsh_missing_notified = notified if isinstance(notified, str) else ""
         config.dsh_auto_paste = _flag(

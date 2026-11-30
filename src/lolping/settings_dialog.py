@@ -21,6 +21,7 @@ from PyQt5.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer
 from PyQt5.QtGui import QColor, QFont, QGuiApplication, QIntValidator, QPainter, QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
+    QPlainTextEdit,
     QComboBox,
     QDialog,
     QDialogButtonBox,
@@ -39,6 +40,7 @@ from PyQt5.QtWidgets import (
 )
 
 from . import dsh_environment
+from .prompting import DEFAULT_DSH_FOLLOWUP_PROMPT
 from .assets import ICON_IDS, resolve_icon
 from .config import DEFAULT_SECTORS, MODIFIER_NAMES, SECTOR_COUNT, THEMES, Config
 from .hotkeys import parse_hotkey
@@ -457,6 +459,10 @@ class SettingsDialog(QDialog):
             capture_height=int(self._capture_h_spin.value()),
             dsh_mode=bool(self._dsh_check.isChecked()),
             dsh_auto_paste=bool(self._auto_paste_check.isChecked()),
+            dsh_followup_prompt=(
+                self._prompt_edit.toPlainText().strip()
+                or DEFAULT_DSH_FOLLOWUP_PROMPT
+            ),
             settings_night_mode=bool(self._night_check.isChecked()),
         )
 
@@ -847,6 +853,23 @@ class SettingsDialog(QDialog):
         )
         layout.addWidget(self._auto_paste_check)
 
+        prompt_label = QLabel("DSH follow-up prompt:", group)
+        layout.addWidget(prompt_label)
+        self._prompt_edit = QPlainTextEdit(group)
+        self._prompt_edit.setPlaceholderText(DEFAULT_DSH_FOLLOWUP_PROMPT)
+        self._prompt_edit.setToolTip(
+            "Text sent with an Enemy Missing screenshot. {label} becomes the ping\n"
+            "name. Leave blank to use the default. Applies to new pings only."
+        )
+        self._prompt_edit.setFixedHeight(110)
+        layout.addWidget(self._prompt_edit)
+        self._prompt_reset = QPushButton("Reset prompt", group)
+        self._prompt_reset.setToolTip("Restore the built-in follow-up prompt.")
+        self._prompt_reset.clicked.connect(
+            lambda: self._prompt_edit.setPlainText(DEFAULT_DSH_FOLLOWUP_PROMPT)
+        )
+        layout.addWidget(self._prompt_reset)
+
         self._night_check = QCheckBox("Night mode for this window", group)
         layout.addWidget(self._night_check)
         self._night_check.toggled.connect(self._set_night_mode)
@@ -937,6 +960,9 @@ class SettingsDialog(QDialog):
         self._labels_check.setChecked(bool(config.show_labels))
         self._dsh_check.setChecked(bool(config.dsh_mode))
         self._auto_paste_check.setChecked(bool(config.dsh_auto_paste))
+        self._prompt_edit.setPlainText(
+            str(getattr(config, "dsh_followup_prompt", DEFAULT_DSH_FOLLOWUP_PROMPT))
+        )
         self._capture_w_spin.setValue(int(config.capture_width))
         self._capture_h_spin.setValue(int(config.capture_height))
         self._night_check.setChecked(bool(config.settings_night_mode))

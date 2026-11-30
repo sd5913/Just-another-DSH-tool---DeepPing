@@ -115,6 +115,8 @@ export function newestSessionNotIn(store, seen) {
 
 /** Prompt sent to the agent for an Enemy Missing capture. */
 export function enemyMissingPrompt(intent) {
+  const custom = typeof intent?.prompt === "string" ? intent.prompt.trim() : "";
+  if (custom) return custom;
   return [
     "[DeepPing ping: Enemy Missing]",
     "Attached is a screenshot of the area around the cursor at ping time.",

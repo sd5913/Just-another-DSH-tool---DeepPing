@@ -271,3 +271,10 @@ class TestPersistence(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_custom_followup_prompt_round_trip(self) -> None:
+        custom = "Custom prompt with {label}"
+        config = Config.from_dict({"dsh_followup_prompt": custom})
+        self.assertEqual(config.dsh_followup_prompt, custom)
+        self.assertEqual(config.to_dict()["dsh_followup_prompt"], custom)
+        self.assertIn("[DeepPing ping:", Config().dsh_followup_prompt)
