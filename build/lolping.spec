@@ -85,8 +85,6 @@ excludes = [
     # CPython libraries lolping never uses (shaves ~3-5 MB).
     "tkinter",
     "unittest",
-    "email",
-    "http",
     "test",
     "xml",
     "pydoc_data",

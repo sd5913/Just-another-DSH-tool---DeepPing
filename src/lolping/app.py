@@ -20,8 +20,11 @@ import ctypes
 import datetime as dt
 import json
 import logging
+import queue
+import secrets
 import signal
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -39,7 +42,9 @@ from PyQt5.QtWidgets import (
 
 from . import (
     __version__,
+    agent_bridge,
     prompting,
+    reply_card,
     window_context,
     actions,
     assets,
@@ -168,6 +173,14 @@ class PingApp:
         self._wheel_centre = QPoint()
 
         self._overlay = OverlayManager(config)
+        self._reply_cards = reply_card.ReplyCardManager()
+        self._bridge_server: agent_bridge.AgentBridge | None = None
+        self._bridge_requests: queue.Queue = queue.Queue()
+        self._context_lock = threading.Lock()
+        self._latest_context: dict[str, object] | None = None
+        self._bridge_timer = QTimer()
+        self._bridge_timer.setInterval(50)
+        self._bridge_timer.timeout.connect(self._process_bridge_requests)
         self._bridge = InputBridge()
         self._hook = InputHook(config, self._bridge)
         self._watcher = _FirstFrameWatcher()
@@ -222,6 +235,8 @@ class PingApp:
 
         self._tray.show()
         self._report_dsh_state()
+        if bool(getattr(self._config, "dsh_agent_tools", False)):
+            self._start_agent_bridge()
         # Pay the first-gesture cost now, while no gesture is in flight: it keeps
         # the mouse-capture race window at a few milliseconds instead of ~100 ms.
         self._overlay.warm_up()
@@ -253,6 +268,8 @@ class PingApp:
             self._overlay.shutdown()
         except Exception:  # pragma: no cover
             log.exception("shutting the overlay down failed")
+        self._stop_agent_bridge()
+        self._reply_cards.shutdown()
         sounds.cleanup()
         self._tray.hide()
         self._instance.release()
@@ -415,6 +432,11 @@ class PingApp:
             name, point, actions.OPEN_SEARCH,
             region=region, screenshot=screenshot,
             text=query, score=score, mode=decision.mode,
+        )
+        self._remember_context(
+            name, point, "", "builtin", None,
+            str(getattr(self._config, "dsh_window_context", "off")),
+            screenshot, actions.OPEN_SEARCH,
         )
         for url in search.urls_for(decision):
             QDesktopServices.openUrl(QUrl(url))
@@ -648,21 +670,202 @@ class PingApp:
             self._config, self._sector_index(name)
         )
         window_line = window_context.describe(window)
+        prompt = prompting.resolve_followup_prompt(template, name, window_line)
+        screenshot = str(destination) if saved else ""
         self._write_dsh_intent(
             name, point, actions.CAPTURE_REGION,
             region=region,
-            screenshot=str(destination) if saved else "",
+            screenshot=screenshot,
             session=session_choice,
-            prompt=prompting.resolve_followup_prompt(
-                template, name, window_line
-            ),
+            prompt=prompt,
             prompt_source=source,
             window=window,
             window_context_level=level,
         )
+        self._remember_context(
+            name, point, prompt, source, window, level, screenshot,
+            actions.CAPTURE_REGION,
+        )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.
         QTimer.singleShot(150, lambda: self._activate_dsh_window(session_choice))
+
+    # ---------------------------------------------------------- agent bridge
+    def _start_agent_bridge(self) -> None:
+        if self._bridge_server is not None:
+            return
+        try:
+            bridge = agent_bridge.AgentBridge(
+                app_data_dir(),
+                version=__version__,
+                context_provider=self._bridge_context,
+                capture_provider=self._bridge_capture_sync,
+                reply_provider=self._bridge_reply_sync,
+                offset_limit=lambda: int(
+                    getattr(self._config, "dsh_tool_offset_limit", 200) or 0
+                ),
+            )
+            bridge.start()
+            self._bridge_server = bridge
+            self._bridge_timer.start()
+            log.info("agent tools enabled on 127.0.0.1:%s", bridge.info.port)
+        except Exception:
+            log.exception("cannot start the agent bridge")
+            self._bridge_server = None
+            self._tray.showMessage(
+                "DeepPing",
+                "Agent tools could not start; the local bridge is unavailable.",
+                QSystemTrayIcon.Warning,
+                6000,
+            )
+
+    def _stop_agent_bridge(self) -> None:
+        bridge, self._bridge_server = self._bridge_server, None
+        self._bridge_timer.stop()
+        if bridge is not None:
+            try:
+                bridge.stop()
+            except Exception:  # pragma: no cover - defensive
+                log.exception("stopping the agent bridge failed")
+
+    def _remember_context(
+        self,
+        name: str,
+        point: QPoint,
+        prompt: str,
+        source: str,
+        window: dict[str, object] | None,
+        level: str,
+        screenshot: str,
+        action: str,
+    ) -> None:
+        context = {
+            "contextId": secrets.token_hex(8),
+            "label": name,
+            "action": action,
+            "prompt": prompt,
+            "promptSource": source,
+            "window": window,
+            "windowContext": level,
+            "screenshot": screenshot,
+            "point": [int(point.x()), int(point.y())],
+            "created": time.monotonic(),
+            "ttl": 30.0,
+        }
+        with self._context_lock:
+            self._latest_context = context
+
+    def _bridge_context(self) -> dict[str, object] | None:
+        with self._context_lock:
+            context = dict(self._latest_context) if self._latest_context else None
+        if not context:
+            return None
+        age = time.monotonic() - float(context.get("created", 0.0))
+        if age > float(context.get("ttl", 30.0)):
+            return None
+        context["ageSeconds"] = round(age, 2)
+        context["ttlSeconds"] = int(context.get("ttl", 30.0))
+        context["offsetLimit"] = int(
+            getattr(self._config, "dsh_tool_offset_limit", 200) or 0
+        )
+        context["captureSize"] = [
+            int(getattr(self._config, "capture_width", 640)),
+            int(getattr(self._config, "capture_height", 360)),
+        ]
+        return context
+
+    def _bridge_capture_sync(self, context_id: str, dx: int, dy: int) -> dict[str, object]:
+        response: queue.Queue = queue.Queue(maxsize=1)
+        self._bridge_requests.put(("capture", (context_id, dx, dy), response))
+        try:
+            status, payload = response.get(timeout=8.0)
+        except queue.Empty as exc:
+            raise agent_bridge.BridgeError("the screenshot timed out") from exc
+        if status != "ok":
+            raise agent_bridge.BridgeError(str(payload))
+        return payload
+
+    def _bridge_reply_sync(self, text: str, signal: str) -> None:
+        self._bridge_requests.put(("reply", (text, signal), None))
+
+    def _process_bridge_requests(self) -> None:
+        while True:
+            try:
+                kind, payload, response = self._bridge_requests.get_nowait()
+            except queue.Empty:
+                return
+            if kind == "capture":
+                try:
+                    result = self._gui_capture(*payload)
+                    response.put(("ok", result))
+                except Exception as exc:
+                    response.put(("error", str(exc)))
+            elif kind == "reply":
+                text, signal = payload
+                self._show_reply(text, signal)
+
+    def _gui_capture(self, context_id: str, dx: int, dy: int) -> dict[str, object]:
+        with self._context_lock:
+            context = dict(self._latest_context) if self._latest_context else None
+        if not context or context.get("contextId") != context_id:
+            raise agent_bridge.BridgeError("the ping context is no longer current")
+        age = time.monotonic() - float(context.get("created", 0.0))
+        if age > float(context.get("ttl", 30.0)):
+            raise agent_bridge.BridgeError("the ping context expired")
+        limit = max(0, int(getattr(self._config, "dsh_tool_offset_limit", 200) or 0))
+        dx = max(-limit, min(limit, int(dx)))
+        dy = max(-limit, min(limit, int(dy)))
+        x, y = (int(value) for value in context.get("point", [0, 0]))  # type: ignore[arg-type]
+        point = QPoint(x + dx, y + dy)
+        screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+        if screen is None:
+            raise agent_bridge.BridgeError("no screen at the requested point")
+        width = max(160, int(getattr(self._config, "capture_width", 640)))
+        height = max(90, int(getattr(self._config, "capture_height", 360)))
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        destination = intent.regions_dir() / f"tool-{stamp}.png"
+        if not intent.capture_centered(screen, point, width, height, destination):
+            raise agent_bridge.BridgeError("the screenshot could not be captured")
+        level = str(getattr(self._config, "dsh_window_context", "off"))
+        window = window_context.capture(point, level)
+        label = str(context.get("label", ""))
+        template, source = prompting.template_for_sector(self._config, self._sector_index(label))
+        prompt = prompting.resolve_followup_prompt(
+            template, label, window_context.describe(window)
+        )
+        with self._context_lock:
+            latest = self._latest_context
+            if latest and latest.get("contextId") == context_id:
+                latest.update(
+                    {
+                        "screenshot": str(destination),
+                        "point": [point.x(), point.y()],
+                        "window": window,
+                        "prompt": prompt,
+                        "promptSource": source,
+                        "created": time.monotonic(),
+                    }
+                )
+        return {
+            "contextId": context_id,
+            "path": str(destination),
+            "width": width,
+            "height": height,
+            "point": [point.x(), point.y()],
+            "window": window,
+            "prompt": prompt,
+            "promptSource": source,
+        }
+
+    def _show_reply(self, text: str, signal: str) -> None:
+        with self._context_lock:
+            context = dict(self._latest_context) if self._latest_context else None
+        if context:
+            x, y = (int(value) for value in context.get("point", [0, 0]))  # type: ignore[arg-type]
+            point = QPoint(x, y)
+        else:
+            point = QCursor.pos()
+        self._reply_cards.show(point, text, signal)
 
     def _report_dsh_state(self) -> None:
         """Explain once per version when DSH mode is on but DSH is absent."""
@@ -825,7 +1028,14 @@ class PingApp:
         """Apply settings from the dialog's Apply button (dialog stays open)."""
         if edited.start_with_windows != autostart.is_enabled():
             autostart.set_enabled(edited.start_with_windows)
+        was_tools = bool(getattr(self._config, "dsh_agent_tools", False))
         self._config = edited
+        want_tools = bool(getattr(edited, "dsh_agent_tools", False))
+        if was_tools != want_tools:
+            if want_tools:
+                self._start_agent_bridge()
+            else:
+                self._stop_agent_bridge()
         try:
             edited.save(self._config_file)
         except OSError:

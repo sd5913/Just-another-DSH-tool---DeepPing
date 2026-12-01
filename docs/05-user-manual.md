@@ -254,8 +254,9 @@ release includes `uninstall_deepping.ps1`, which stops DeepPing, removes the
 
 ## 5.13 Privacy
 
-lolping works entirely offline. It does not send telemetry, does not contact
-any server and does not access the game. The only data it writes is what is
+DeepPing works offline. It does not send telemetry and does not contact any
+external server. The optional agent-tools bridge listens on 127.0.0.1 only and
+is off by default. It does not access the game. The only data it writes is what is
 listed in section 5.10, and it stays on your machine.
 
 ## 5.14 Known limitations

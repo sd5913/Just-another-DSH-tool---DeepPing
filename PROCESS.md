@@ -419,3 +419,17 @@ For more details during development, check out the docs.
   verbatim, so window/per-sector behaviour is entirely app-side.
 
 - 12.1.2026
+
+# V0.5.5: read-only agent tools and reverse pings
+
+- Optional bridge (`Settings -> DSH -> Allow agent tools`, default off): the app
+  listens on 127.0.0.1 with a per-launch token and exposes context, a fresh
+  screenshot (offset clamped by a 0-400 px user setting) and a reply card.
+- Plugin 0.1.9 registers `deepping_context`, `deepping_screenshot` and
+  `deepping_reply`; replies appear as floating cards that auto-dismiss after 6 s,
+  can be closed with a click, and never take focus. No click/type actions.
+- Security: loopback only, token on every request, Origin rejected, 30 s context
+  expiry, 240-character reply cap and rate limiting. Turning the setting off stops
+  the bridge and removes `bridge.json`; old plugins keep the one-shot follow-up.
+
+- 12.1.2026

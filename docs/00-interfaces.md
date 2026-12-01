@@ -8,9 +8,10 @@ Project root: the repository root (the folder that contains `src/`)
 Package root: `src/lolping`
 
 Target: Python 3.14 + PyQt5 5.15.11 + pynput 1.8.2, Windows 11. No new runtime
-dependencies. No network access from the lolping process (no sockets, HTTP, DNS or
-telemetry); the only network-adjacent action hands a search URL to the default
-browser. No reading/writing game memory.
+dependencies. No external network access from the DeepPing process (no internet
+sockets, HTTP, DNS or telemetry); the only external network-adjacent action hands
+a search URL to the default browser. The opt-in agent-tools bridge listens on
+127.0.0.1 only. No reading/writing game memory.
 
 ---
 

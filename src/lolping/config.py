@@ -125,6 +125,10 @@ class Config:
     dsh_window_context: str = "off"
     #: Per-sector prompt overrides keyed by the sector index.
     dsh_sector_prompts: dict[int, str] = field(default_factory=dict)
+    #: Expose the read-only local bridge to the optional DSH plugin.
+    dsh_agent_tools: bool = False
+    #: Maximum screenshot offset (px) the agent may request.
+    dsh_tool_offset_limit: int = 200
     #: Version for which the "DSH not installed" notice was already shown.
     dsh_missing_notified: str = ""
     #: Paste the captured screenshot into the image-search tab (M2 search).
@@ -203,6 +207,10 @@ class Config:
             _number(data.get("jarvis_backdrop"), 0, 100, config.jarvis_backdrop)
         )
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
+        config.dsh_agent_tools = _flag(data.get("dsh_agent_tools"), config.dsh_agent_tools)
+        config.dsh_tool_offset_limit = int(
+            _number(data.get("dsh_tool_offset_limit"), 0, 400, config.dsh_tool_offset_limit)
+        )
         prompt = data.get("dsh_followup_prompt")
         if isinstance(prompt, str) and prompt.strip():
             config.dsh_followup_prompt = prompt

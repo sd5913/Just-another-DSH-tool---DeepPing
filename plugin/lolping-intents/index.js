@@ -36,6 +36,12 @@ import {
   readIntents,
   summary,
 } from "./lib/intents.js";
+import {
+  bridgeContext,
+  bridgeReply,
+  bridgeScreenshot,
+  readBridgeInfo,
+} from "./lib/bridge.js";
 
 export const name = "lolping-intents";
 
@@ -258,6 +264,150 @@ export function apply(ctx, config = {}) {
       },
     }),
   );
+
+  const contextOutput = {
+    schema: { type: "object", additionalProperties: true },
+    render: (_args, value) => [{ type: "text", text: JSON.stringify(value) }],
+  };
+  const screenshotOutput = {
+    schema: { type: "object", additionalProperties: true },
+    render: (_args, value) => {
+      const blocks = [
+        {
+          type: "text",
+          text: JSON.stringify({
+            contextId: value.contextId,
+            path: value.path,
+            width: value.width,
+            height: value.height,
+            point: value.point,
+            window: value.window,
+            prompt: value.prompt,
+            promptSource: value.promptSource,
+            note: value.attachment
+              ? "A fresh screenshot is attached."
+              : `No image attachment: read ${value.path} with the read_image tool.`,
+          }),
+        },
+      ];
+      if (value.attachment) blocks.push(value.attachment);
+      return blocks;
+    },
+  };
+
+  ctx.tools.register(
+    defineTool({
+      name: "deepping_context",
+      description:
+        "Read the latest DeepPing ping context (label, prompt, window, screenshot, " +
+        "age, contextId). Requires Settings -> DSH -> Allow agent tools.",
+      parameters: {},
+      output: contextOutput,
+      async execute() {
+        try {
+          const context = await bridgeContext();
+          return { ok: true, context };
+        } catch (error) {
+          throw new Error(`DeepPing context unavailable: ${error?.message ?? error}`);
+        }
+      },
+    }),
+  );
+
+  ctx.tools.register(
+    defineTool({
+      name: "deepping_screenshot",
+      description:
+        "Ask DeepPing for a fresh screenshot around the last ping. dx/dy shift " +
+        "the capture point (clamped by the app's offset limit). Returns an image " +
+        "attachment when available, otherwise a path.",
+      parameters: {
+        contextId: {
+          type: "string",
+          description: "Context id from deepping_context; omit to use the latest ping.",
+        },
+        dx: { type: "integer", description: "Horizontal offset in pixels (optional)." },
+        dy: { type: "integer", description: "Vertical offset in pixels (optional)." },
+      },
+      output: screenshotOutput,
+      async execute(args) {
+        let contextId = String(args.contextId ?? "").trim();
+        if (!contextId) {
+          try {
+            const context = await bridgeContext();
+            contextId = String(context?.contextId ?? "");
+          } catch (error) {
+            throw new Error(`DeepPing bridge unavailable: ${error?.message ?? error}`);
+          }
+        }
+        if (!contextId) {
+          throw new Error("DeepPing has no recent ping context; ping once first.");
+        }
+        let shot;
+        try {
+          shot = await bridgeScreenshot(
+            contextId,
+            Number(args.dx ?? 0),
+            Number(args.dy ?? 0),
+          );
+        } catch (error) {
+          throw new Error(`DeepPing screenshot failed: ${error?.message ?? error}`);
+        }
+        let attachment;
+        try {
+          const data = readFileSync(shot.path).toString("base64");
+          const attachments = ctx.get?.("attachments");
+          if (attachments && typeof attachments.admitPromptContent === "function") {
+            const admitted = await attachments.admitPromptContent([
+              {
+                type: "image",
+                data,
+                mediaType: "image/png",
+                name: basename(shot.path) || "deepping.png",
+              },
+            ]);
+            attachment = admitted.find((block) => block.type === "image");
+          }
+        } catch (error) {
+          debugLog(`screenshot attachment failed: ${error?.message ?? error}`);
+        }
+        return { ...shot, attachment };
+      },
+    }),
+  );
+
+  ctx.tools.register(
+    defineTool({
+      name: "deepping_reply",
+      description:
+        "Show a short reverse-ping card on the DeepPing screen near the last ping. " +
+        "Read-only: it never clicks or types. signal can be onmyway, allin, missing " +
+        "or empty.",
+      parameters: {
+        text: { type: "string", required: true, description: "Card text (max 240 chars)." },
+        signal: {
+          type: "string",
+          enum: ["", "onmyway", "allin", "missing"],
+          description: "Optional signal icon/title.",
+        },
+      },
+      output: contextOutput,
+      async execute(args) {
+        const text = String(args.text ?? "").trim();
+        if (!text) throw new Error("deepping_reply needs text");
+        if (text.length > 240) throw new Error("deepping_reply text is too long");
+        try {
+          await bridgeReply(text, String(args.signal ?? ""));
+          return { ok: true };
+        } catch (error) {
+          throw new Error(`DeepPing reply failed: ${error?.message ?? error}`);
+        }
+      },
+    }),
+  );
+
+  const bridge = readBridgeInfo();
+  debugLog(`agent bridge ${bridge ? `port=${bridge.port}` : "not running"}`);
 
   if (config.watch !== false) {
     let initialized = false;

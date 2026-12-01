@@ -135,3 +135,4 @@ line: it consumes intents, not the game.
 | v0.5.2 uninstall helper and DSH plugin removal (`-Uninstall`) | v0.5.2 |
 | v0.5.3 user-editable DSH follow-up prompt (`{label}` placeholder) | v0.5.3 |
 | v0.5.4 opt-in window context and per-sector prompt overrides | v0.5.4 |
+| v0.5.5 read-only agent bridge (context/screenshot/reply) and reverse ping cards | v0.5.5 |

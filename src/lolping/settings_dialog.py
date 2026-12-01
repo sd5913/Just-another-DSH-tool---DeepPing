@@ -496,6 +496,8 @@ class SettingsDialog(QDialog):
                 self._window_context_combo.currentData() or "off"
             ),
             dsh_sector_prompts=dict(self._sector_prompts),
+            dsh_agent_tools=bool(self._agent_tools_check.isChecked()),
+            dsh_tool_offset_limit=int(self._agent_offset_spin.value()),
             settings_night_mode=bool(self._night_check.isChecked()),
         )
 
@@ -880,6 +882,21 @@ class SettingsDialog(QDialog):
         level_row = QHBoxLayout()
         level_row.addWidget(QLabel("Include window context:", group))
         self._window_context_combo = QComboBox(group)
+        self._agent_tools_check = QCheckBox("Allow agent tools (local bridge)", group)
+        self._agent_tools_check.setToolTip(
+            "Lets the optional DSH plugin request context, a fresh screenshot and a\n"            "short reverse-ping card. Read-only: no clicks or typing. Default off."
+        )
+        layout.addWidget(self._agent_tools_check)
+        offset_row = QHBoxLayout()
+        offset_row.addWidget(QLabel("Agent screenshot offset limit:", group))
+        self._agent_offset_spin = QSpinBox(group)
+        self._agent_offset_spin.setRange(0, 400)
+        self._agent_offset_spin.setSuffix(" px")
+        self._agent_offset_spin.setToolTip(
+            "How far (0-400 px) the agent may shift a fresh screenshot from the ping point."
+        )
+        offset_row.addWidget(self._agent_offset_spin, 1)
+        layout.addLayout(offset_row)
         for data, label in (
             ("off", "Off (default)"),
             ("app", "App only"),
@@ -1036,6 +1053,10 @@ class SettingsDialog(QDialog):
             str(getattr(config, "dsh_window_context", "off"))
         )
         self._window_context_combo.setCurrentIndex(index if index >= 0 else 0)
+        self._agent_tools_check.setChecked(bool(getattr(config, "dsh_agent_tools", False)))
+        self._agent_offset_spin.setValue(
+            int(getattr(config, "dsh_tool_offset_limit", 200) or 0)
+        )
         self._refresh_sector_prompt_rows()
         self._capture_w_spin.setValue(int(config.capture_width))
         self._capture_h_spin.setValue(int(config.capture_height))

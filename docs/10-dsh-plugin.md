@@ -83,6 +83,23 @@ After installation the row appears as **LoLPing intents**.
 The bundle installer (`plugin_manager` / Settings → Plugins) can also be used
 with the packed `.tgz`.
 
+## Agent tools bridge (plugin 0.1.9)
+
+Enable **Settings -> DSH -> Allow agent tools** (default off). DeepPing then starts
+a loopback HTTP bridge on `127.0.0.1` and writes `bridge.json` (port, random token,
+pid) under `%APPDATA%\lolping-desktop\`. The bridge is read-only:
+
+| Tool | Behaviour |
+| --- | --- |
+| `deepping_context` | Returns the latest ping: label, prompt, window, screenshot path, age, `contextId`. Context expires after 30 s or on the next ping. |
+| `deepping_screenshot` | Captures a fresh 640x360 image around the ping, shifted by `dx`/`dy` (clamped to the configurable 0-400 px offset limit). |
+| `deepping_reply` | Shows a 6 s reverse-ping card near the ping (max 240 characters, rate-limited). Click dismisses it; it never steals focus. |
+
+Safety: token required on every call, browser Origins are rejected, no desktop
+input is offered, and the offset limit is a user setting. Turning the setting off
+stops the bridge and removes `bridge.json`; old plugin versions keep working with
+the one-shot follow-up.
+
 ## Custom follow-up prompt
 
 DeepPing resolves the prompt and writes the final text into `intent.prompt`.

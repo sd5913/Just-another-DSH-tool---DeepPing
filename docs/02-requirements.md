@@ -128,7 +128,7 @@ mandatory requirement. Values that are not fixed yet are written as
 | NFR-02 | Idle CPU below 1% average over a 60 s sample with only the tray icon present. | Task Manager / Resource Monitor. |
 | NFR-03 | Idle RAM below 120 MB working set under the same conditions. | Task Manager. |
 | NFR-04 | Cold start below 3 s from launch to a usable tray icon. | Five timed launches; median. |
-| NFR-05 | No network access from the lolping process: no sockets, HTTP, DNS or telemetry. DSH-mode searches hand a URL to the default browser (browser traffic is out of scope), and the optional DSH bundle only reads local intent files. | Code review; network monitor while triggering each action. |
+| NFR-05 | No external network access from the DeepPing process: no internet sockets, HTTP, DNS or telemetry. DSH-mode searches hand a URL to the default browser (browser traffic is out of scope); the optional DSH bundle reads local intent files; the opt-in agent-tools bridge listens on 127.0.0.1 only. | Code review; network monitor while triggering each action; verify the bridge binds loopback only. |
 | NFR-06 | No interaction with the game process: no memory access, injection, Riot API or game-window reading. | Code review; contract. |
 | NFR-07 | Robustness: hostile config never prevents start; a dead input listener is restarted and logged; screen changes, sleep/resume and rapid gestures do not crash. | Fault injection TC-20; supervisor review; soak PT-04. |
 | NFR-08 | Compatibility: Windows 11; 100/125/150% scaling; one or two monitors; windowed, borderless and exclusive-fullscreen targets; normal and elevated targets. | Matrix E1–E12. |
@@ -196,7 +196,7 @@ stops the input listener and exits cleanly.
 
 - **C1:** Windows 11 x64 only.
 - **C2:** Python 3.14, PyQt5 5.15.11, pynput 1.8.2; no new runtime dependencies.
-- **C3:** No network access from the lolping process and no game-process interaction (the browser-handoff exception is documented in NFR-05).
+- **C3:** No external network access from the DeepPing process and no game-process interaction (the browser-handoff exception is documented in NFR-05; the opt-in agent bridge is loopback-only).
 - **C4:** Normal operation needs no administrator rights; elevated targets remain
   a documented limitation.
 - **C5:** Four-week delivery, three developers in parallel, file ownership and
