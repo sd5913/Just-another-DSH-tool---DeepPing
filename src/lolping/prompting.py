@@ -7,6 +7,8 @@ template in Settings; ``{label}`` is the only placeholder.
 
 from __future__ import annotations
 
+from typing import Any
+
 DEFAULT_DSH_FOLLOWUP_PROMPT = (
     "[DeepPing ping: {label}]\n"
     "Attached is a screenshot of the area around the cursor at ping time.\n"
@@ -16,7 +18,29 @@ DEFAULT_DSH_FOLLOWUP_PROMPT = (
 )
 
 
-def resolve_followup_prompt(template: str | None, label: str) -> str:
-    """Substitute ``{label}``; blank templates fall back to the default."""
+def template_for_sector(config: Any, index: int) -> tuple[str, str]:
+    """Return ``(template, source)`` honouring the per-sector override."""
+    prompts = getattr(config, "dsh_sector_prompts", None) or {}
+    override = prompts.get(index) if isinstance(prompts, dict) else None
+    if isinstance(override, str) and override.strip():
+        return override, "sector"
+    global_prompt = getattr(config, "dsh_followup_prompt", "") or ""
+    if str(global_prompt).strip():
+        return str(global_prompt), "default"
+    return DEFAULT_DSH_FOLLOWUP_PROMPT, "builtin"
+
+
+def resolve_followup_prompt(
+    template: str | None, label: str, window_line: str = ""
+) -> str:
+    """Resolve ``{label}`` / ``{window}``; append the window line if missing."""
     text = (template or "").strip() or DEFAULT_DSH_FOLLOWUP_PROMPT
-    return text.replace("{label}", str(label or "ping"))
+    text = text.replace("{label}", str(label or "ping"))
+    if window_line:
+        if "{window}" in text:
+            text = text.replace("{window}", window_line)
+        else:
+            text = text.rstrip() + "\nWindow: " + window_line
+    else:
+        text = text.replace("{window}", "")
+    return text.strip()

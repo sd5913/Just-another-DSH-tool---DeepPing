@@ -404,3 +404,18 @@ For more details during development, check out the docs.
   visible and worth acting on, with no game assumptions or session metadata.
 
 - 11.30.2026
+
+# V0.5.4: window context and per-sector prompts
+
+- A ping can now carry a window identity (process name, optional title, and in the
+  advanced level bounds + id). It is off by default because titles may contain
+  file names or URLs. The capture happens at ping time, before DSH is focused.
+- Prompts resolve as sector override -> global default -> built-in. Each sector
+  has an editor dialog with inline preview and a "Use default" action.
+- `{window}` is substituted when present; otherwise the app appends one
+  `Window: ...` line if window context is enabled. With Off the placeholder is
+  removed, so the default prompt is unchanged from v0.5.3.
+- The optional plugin is unchanged (0.1.8): it already sends `intent.prompt`
+  verbatim, so window/per-sector behaviour is entirely app-side.
+
+- 12.1.2026

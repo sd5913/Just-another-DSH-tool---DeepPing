@@ -15,6 +15,8 @@ import tempfile
 from dataclasses import asdict, dataclass, field
 
 from .prompting import DEFAULT_DSH_FOLLOWUP_PROMPT
+
+_WINDOW_CONTEXTS = ("off", "app", "app+title", "full")
 from pathlib import Path
 from typing import Any
 
@@ -119,6 +121,10 @@ class Config:
     dsh_mode: bool = False
     #: Template for the DSH follow-up; ``{label}`` is replaced by the ping name.
     dsh_followup_prompt: str = DEFAULT_DSH_FOLLOWUP_PROMPT
+    #: Window context level: off / app / app+title / full (advanced).
+    dsh_window_context: str = "off"
+    #: Per-sector prompt overrides keyed by the sector index.
+    dsh_sector_prompts: dict[int, str] = field(default_factory=dict)
     #: Version for which the "DSH not installed" notice was already shown.
     dsh_missing_notified: str = ""
     #: Paste the captured screenshot into the image-search tab (M2 search).
@@ -200,6 +206,20 @@ class Config:
         prompt = data.get("dsh_followup_prompt")
         if isinstance(prompt, str) and prompt.strip():
             config.dsh_followup_prompt = prompt
+        level = data.get("dsh_window_context")
+        if isinstance(level, str) and level in _WINDOW_CONTEXTS:
+            config.dsh_window_context = level
+        overrides = data.get("dsh_sector_prompts")
+        if isinstance(overrides, dict):
+            cleaned: dict[int, str] = {}
+            for key, value in overrides.items():
+                try:
+                    index = int(key)
+                except (TypeError, ValueError):
+                    continue
+                if 0 <= index < SECTOR_COUNT and isinstance(value, str) and value.strip():
+                    cleaned[index] = value
+            config.dsh_sector_prompts = cleaned
         notified = data.get("dsh_missing_notified")
         config.dsh_missing_notified = notified if isinstance(notified, str) else ""
         config.dsh_auto_paste = _flag(

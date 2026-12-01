@@ -85,12 +85,22 @@ with the packed `.tgz`.
 
 ## Custom follow-up prompt
 
-DeepPing writes the resolved prompt into the intent record's `prompt` field. Edit
-it in **Settings -> DSH follow-up prompt**; `{label}` is replaced with the ping
-name (for example `Enemy Missing`). Leave it blank or use **Reset prompt** to
-restore the built-in text. The optional bundle (0.1.8+) uses `intent.prompt` when
-present and falls back to its own copy of the default, so app and plugin can be
-updated independently.
+DeepPing resolves the prompt and writes the final text into `intent.prompt`.
+The optional bundle (0.1.8+) sends that field verbatim, so custom prompts need
+neither a plugin reinstall nor a DSH config edit.
+
+- **Default prompt**: Settings -> DSH follow-up prompt. `{label}` is the ping
+  name; `{window}` is the optional one-line window context. **Reset prompt**
+  restores the built-in text; blank also falls back to it.
+- **Per-sector overrides**: Settings -> Per-sector prompts -> Edit. A blank
+  override falls back to the default; the dialog's **Use default** clears it.
+- **Window context**: Off by default. `App` sends the process name, `App + title`
+  adds the window title, and `Full` (advanced) also records bounds and the window
+  id. Titles can contain file names or URLs, so enabling them is a conscious
+  choice. If the template lacks `{window}`, the app appends one `Window: ...`
+  line when context is enabled; with Off, the placeholder becomes empty.
+- Resolution order: sector override -> default prompt -> built-in. The intent's
+  `prompt_source` field records which one was used for debugging.
 
 ## Without DSH
 

@@ -389,6 +389,8 @@ class SettingsDialog(QDialog):
         self._sector_edits: list[QLineEdit] = []
         self._sector_icon_combos: list[QComboBox] = []
         self._icon_widgets: list[QWidget] = []
+        self._sector_prompts: dict[int, str] = {}
+        self._sector_prompt_rows: dict[int, tuple[QLabel, QLabel]] = {}
 
         self.setWindowTitle("DeepPing settings")
         self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
@@ -411,6 +413,33 @@ class SettingsDialog(QDialog):
             self._switch_timer.start()
 
     # ------------------------------------------------------------------ public
+    def _refresh_sector_prompt_rows(self) -> None:
+        names = list(getattr(self._base_config, "sectors", []) or [])
+        for index, (name_label, preview) in self._sector_prompt_rows.items():
+            label = names[index] if index < len(names) else f"Sector {index + 1}"
+            name_label.setText(str(label))
+            text = str(self._sector_prompts.get(index, "")).strip()
+            if not text:
+                preview.setText("uses default")
+            else:
+                flat = " ".join(text.split())
+                preview.setText(flat[:52] + ("…" if len(flat) > 52 else ""))
+
+    def _edit_sector_prompt(self, index: int) -> None:
+        names = list(getattr(self._base_config, "sectors", []) or [])
+        label = names[index] if index < len(names) else f"Sector {index + 1}"
+        dialog = _SectorPromptDialog(
+            label, self._sector_prompts.get(index, ""), self
+        )
+        if dialog.exec_() != QDialog.Accepted:
+            return
+        value = dialog.value().strip()
+        if value:
+            self._sector_prompts[index] = value
+        else:
+            self._sector_prompts.pop(index, None)
+        self._refresh_sector_prompt_rows()
+
     def edited_config(self) -> Config:
         """Return a new :class:`Config` built from the current widget values.
 
@@ -463,6 +492,10 @@ class SettingsDialog(QDialog):
                 self._prompt_edit.toPlainText().strip()
                 or DEFAULT_DSH_FOLLOWUP_PROMPT
             ),
+            dsh_window_context=str(
+                self._window_context_combo.currentData() or "off"
+            ),
+            dsh_sector_prompts=dict(self._sector_prompts),
             settings_night_mode=bool(self._night_check.isChecked()),
         )
 
@@ -844,6 +877,23 @@ class SettingsDialog(QDialog):
         )
         layout.addWidget(self._dsh_status)
 
+        level_row = QHBoxLayout()
+        level_row.addWidget(QLabel("Include window context:", group))
+        self._window_context_combo = QComboBox(group)
+        for data, label in (
+            ("off", "Off (default)"),
+            ("app", "App only"),
+            ("app+title", "App + window title"),
+            ("full", "Full — bounds + id (advanced)"),
+        ):
+            self._window_context_combo.addItem(label, data)
+        self._window_context_combo.setToolTip(
+            "Window titles can contain file names, URLs or account names.\n"
+            "Off sends only the screenshot; Full adds bounds and the window id."
+        )
+        level_row.addWidget(self._window_context_combo, 1)
+        layout.addLayout(level_row)
+
         self._auto_paste_check = QCheckBox(
             "Paste captures into the image search automatically", group
         )
@@ -869,6 +919,24 @@ class SettingsDialog(QDialog):
             lambda: self._prompt_edit.setPlainText(DEFAULT_DSH_FOLLOWUP_PROMPT)
         )
         layout.addWidget(self._prompt_reset)
+
+        sector_title = QLabel("Per-sector prompts (blank = default):", group)
+        layout.addWidget(sector_title)
+        for index in range(SECTOR_COUNT):
+            row = QHBoxLayout()
+            name_label = QLabel("", group)
+            preview = QLabel("uses default", group)
+            preview.setStyleSheet("color: #9aa4b2;")
+            edit = QPushButton("Edit…", group)
+            edit.setToolTip("Edit this sector's follow-up prompt.")
+            edit.clicked.connect(
+                lambda _checked=False, i=index: self._edit_sector_prompt(i)
+            )
+            row.addWidget(name_label)
+            row.addWidget(preview, 1)
+            row.addWidget(edit)
+            layout.addLayout(row)
+            self._sector_prompt_rows[index] = (name_label, preview)
 
         self._night_check = QCheckBox("Night mode for this window", group)
         layout.addWidget(self._night_check)
@@ -963,6 +1031,12 @@ class SettingsDialog(QDialog):
         self._prompt_edit.setPlainText(
             str(getattr(config, "dsh_followup_prompt", DEFAULT_DSH_FOLLOWUP_PROMPT))
         )
+        self._sector_prompts = dict(getattr(config, "dsh_sector_prompts", {}) or {})
+        index = self._window_context_combo.findData(
+            str(getattr(config, "dsh_window_context", "off"))
+        )
+        self._window_context_combo.setCurrentIndex(index if index >= 0 else 0)
+        self._refresh_sector_prompt_rows()
         self._capture_w_spin.setValue(int(config.capture_width))
         self._capture_h_spin.setValue(int(config.capture_height))
         self._night_check.setChecked(bool(config.settings_night_mode))
@@ -1096,3 +1170,46 @@ class SettingsDialog(QDialog):
             return
         self._clear_error()
         super().accept()
+
+
+class _SectorPromptDialog(QDialog):
+    """Small editor for one sector's prompt override."""
+
+    def __init__(self, label: str, text: str, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self._use_default = False
+        self.setWindowTitle(f"{label} — follow-up prompt")
+        self.resize(620, 420)
+        layout = QVBoxLayout(self)
+        hint = QLabel(
+            "Leave blank to use the default prompt.\n"
+            "Placeholders: {label} = ping name, {window} = one-line window context.",
+            self,
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+        self._editor = QPlainTextEdit(self)
+        self._editor.setPlaceholderText(DEFAULT_DSH_FOLLOWUP_PROMPT)
+        self._editor.setPlainText(text)
+        layout.addWidget(self._editor, 1)
+        buttons = QHBoxLayout()
+        default_button = QPushButton("Use default", self)
+        default_button.setToolTip("Remove this sector's override.")
+        default_button.clicked.connect(self._choose_default)
+        cancel = QPushButton("Cancel", self)
+        cancel.clicked.connect(self.reject)
+        save = QPushButton("Save", self)
+        save.setDefault(True)
+        save.clicked.connect(self.accept)
+        buttons.addWidget(default_button)
+        buttons.addStretch(1)
+        buttons.addWidget(cancel)
+        buttons.addWidget(save)
+        layout.addLayout(buttons)
+
+    def _choose_default(self) -> None:
+        self._use_default = True
+        self.accept()
+
+    def value(self) -> str:
+        return "" if self._use_default else self._editor.toPlainText()

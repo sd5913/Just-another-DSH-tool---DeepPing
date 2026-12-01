@@ -40,6 +40,7 @@ from PyQt5.QtWidgets import (
 from . import (
     __version__,
     prompting,
+    window_context,
     actions,
     assets,
     autostart,
@@ -593,6 +594,9 @@ class PingApp:
         mode: str = "",
         session: str = "",
         prompt: str = "",
+        prompt_source: str = "",
+        window: dict[str, object] | None = None,
+        window_context_level: str = "",
     ) -> None:
         record = intent.make_record(
             sector=self._sector_index(name),
@@ -607,6 +611,9 @@ class PingApp:
             mode=mode,
             session=session,
             prompt=prompt,
+            prompt_source=prompt_source,
+            window=window,
+            window_context=window_context_level,
         )
         try:
             path = intent.append_intent(record)
@@ -635,14 +642,23 @@ class PingApp:
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         destination = intent.regions_dir() / f"region-{stamp}.png"
         saved = intent.capture_centered(screen, point, width, height, destination)
+        level = str(getattr(self._config, "dsh_window_context", "off"))
+        window = window_context.capture(point, level)
+        template, source = prompting.template_for_sector(
+            self._config, self._sector_index(name)
+        )
+        window_line = window_context.describe(window)
         self._write_dsh_intent(
             name, point, actions.CAPTURE_REGION,
             region=region,
             screenshot=str(destination) if saved else "",
             session=session_choice,
             prompt=prompting.resolve_followup_prompt(
-                getattr(self._config, "dsh_followup_prompt", ""), name
+                template, name, window_line
             ),
+            prompt_source=source,
+            window=window,
+            window_context_level=level,
         )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.

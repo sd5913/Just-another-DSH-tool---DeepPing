@@ -23,22 +23,22 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.3**
+- Version: **0.5.4**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing itself makes no network connections
   (DSH-mode searches open the default browser, which does)
-- Latest release: **v0.5.3** (Windows package + GitHub Release).
+- Latest release: **v0.5.4** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.3** - `lolping-0.5.3-win64.zip`, 36.7 MB, SHA-256
-`b2a473e4c95aed73079f013dc869329622f789007983e07c64c129ab81365ec7`.
+**Windows v0.5.4** - `lolping-0.5.4-win64.zip`, 36.7 MB, SHA-256
+`e801cea2ba826e666b26336c02d3591723420422fad93764d48b8b91055d33b0`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
-- [Download lolping-0.5.3-win64.zip](release/lolping-0.5.3-win64.zip)
-- [GitHub Release v0.5.3](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.3)
+- [Download lolping-0.5.4-win64.zip](release/lolping-0.5.4-win64.zip)
+- [GitHub Release v0.5.4](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.4)
 
 
 
@@ -83,9 +83,10 @@ may ask for confirmation.
   the image search only. Auto-paste sends Ctrl+V to the browser once it is in
   front (toggle in Settings); otherwise press Ctrl+V in that tab yourself.
 - **Settings window**: night mode, **Apply** without closing, a live 280x280
-  wheel preview over a live frosted capture of the desktop, and an editable
-  DSH follow-up prompt (`{label}` becomes the ping name). The preview loops the
-  wake/select/exit choreography and pauses while the desktop wheel is on screen.
+  wheel preview over a live frosted capture of the desktop, an editable DSH
+  follow-up prompt (`{label}` / `{window}`), per-sector prompt overrides and an
+  opt-in window-context level (Off / App / App + title / Full). The preview
+  loops the wake/select/exit choreography and pauses while the wheel is on screen.
 - Configurable trigger (Ctrl/Alt/Shift/Win plus left/right/middle/X1/X2), wheel
   radius, dead zone, Jarvis backdrop opacity, screenshot size (width x height,
   shared by both capture slices), icon size/labels, mark duration,
@@ -220,7 +221,7 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.3, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.4, no game awareness, no
   team or room features, no cross-platform support.
 
 

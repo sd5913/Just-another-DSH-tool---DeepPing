@@ -54,6 +54,9 @@ def make_record(
     mode: str = "",
     session: str = "",
     prompt: str = "",
+    prompt_source: str = "",
+    window: dict[str, Any] | None = None,
+    window_context: str = "",
 ) -> dict[str, Any]:
     return {
         "ts": dt.datetime.now().astimezone().isoformat(timespec="milliseconds"),
@@ -70,6 +73,9 @@ def make_record(
         "mode": mode,
         "session": session,
         "prompt": prompt,
+        "prompt_source": prompt_source,
+        "window": window,
+        "window_context": window_context,
     }
 
 

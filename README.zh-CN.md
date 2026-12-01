@@ -18,20 +18,20 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.3**
+- 版本：**0.5.4**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；DeepPing 自身不建立网络连接（搜索由默认浏览器完成）
-- 最新发布：**v0.5.3**（Windows 安装包 + GitHub Release）。
+- 最新发布：**v0.5.4**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.3** —— `lolping-0.5.3-win64.zip`，36.7 MB，SHA-256
-`b2a473e4c95aed73079f013dc869329622f789007983e07c64c129ab81365ec7`。
+**Windows v0.5.4** —— `lolping-0.5.4-win64.zip`，36.7 MB，SHA-256
+`e801cea2ba826e666b26336c02d3591723420422fad93764d48b8b91055d33b0`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.3-win64.zip](release/lolping-0.5.3-win64.zip)
-- [GitHub Release v0.5.3](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.3)
+- [下载 lolping-0.5.4-win64.zip](release/lolping-0.5.4-win64.zip)
+- [GitHub Release v0.5.4](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.4)
 
 
 
@@ -65,7 +65,8 @@ exe 未签名，Windows SmartScreen 可能要求确认。
   与图片搜索页，并把截图放入剪贴板；<25 只打开图片搜索。自动粘贴会在浏览器前置后发送
   Ctrl+V（可在设置中关闭）；关闭时请在图片搜索页手动 Ctrl+V。
 - **设置窗口**：夜间模式、**Apply** 不关闭窗口、280×280 的实时轮盘预览（下方是实时
-  抓取并模糊的桌面），以及可编辑的 DSH 跟进提示词（`{label}` 替换为 ping 名称）。
+  抓取并模糊的桌面）、可编辑的 DSH 跟进提示词（`{label}` / `{window}`）、按扇区
+  覆盖提示词，以及可选的窗口上下文等级（Off / App / App + title / Full）。
   预览循环播放唤醒/选择/退出动画，桌面轮盘出现时自动暂停。
 - 可配置触发方式（Ctrl/Alt/Shift/Win 加左/右/中/X1/X2 鼠标键）、轮盘半径、死区、
   Jarvis 背景不透明度、截图尺寸（宽 × 高，两个截图扇区共用）、图标大小/标签、
@@ -185,7 +186,7 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.3 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.4 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 
