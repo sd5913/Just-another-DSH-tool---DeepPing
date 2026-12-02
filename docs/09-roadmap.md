@@ -138,3 +138,4 @@ line: it consumes intents, not the game.
 | v0.5.5 read-only agent bridge (context/screenshot/reply) and reverse ping cards | v0.5.5 |
 | v0.5.6 leave the session submenu by moving back to the parent wheel | v0.5.6 |
 | v0.5.7 titlebar/window screenshot modes and the target-window auxiliary frame | v0.5.7 |
+| v0.5.8 read the target window before the overlay opens (auxiliary layer fix) | v0.5.8 |

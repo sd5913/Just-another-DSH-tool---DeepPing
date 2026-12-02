@@ -196,7 +196,7 @@ class OverlayWindow(QWidget):
         self._choice_hover = ""
         self._target_window_rect: QRectF | None = None
         self._target_window_title = ""
-        self._target_window_at = 0.0
+        self._target_window_source: dict[str, object] | None = None
         self.last_session_choice = ""
         # Continuous clock: the rings keep turning between openings and while
         # the cursor idles in the dead zone.
@@ -292,9 +292,34 @@ class OverlayWindow(QWidget):
             self.update()
         self._jarvis_frost = None
 
+    def set_target_window(self, info: dict[str, object] | None) -> None:
+        """Remember the window under the cursor (read before the overlay opened)."""
+        self._target_window_source = dict(info) if isinstance(info, dict) else None
+
+    def _apply_target_window(self) -> None:
+        self._target_window_rect = None
+        self._target_window_title = ""
+        info = self._target_window_source
+        if not isinstance(info, dict):
+            return
+        rect = info.get("rect")
+        if not isinstance(rect, (list, tuple)) or len(rect) != 4:
+            return
+        try:
+            dpr = float(info.get("dpr") or 1.0) or 1.0
+            x, y, w, h = (float(value) / dpr for value in rect)
+            top_left = self.mapFromGlobal(QPoint(round(x), round(y)))
+            self._target_window_rect = QRectF(
+                float(top_left.x()), float(top_left.y()), w, h
+            )
+            self._target_window_title = str(info.get("title") or "")
+        except (TypeError, ValueError):
+            self._target_window_rect = None
+
     def begin(self, global_pos: QPoint) -> None:
         """Show the wheel centred on ``global_pos`` and start the animation."""
         self._apply_geometry()
+        self._apply_target_window()
         self._center = QPoint(global_pos)
         self._open = True
         self._hover = -1
@@ -935,7 +960,6 @@ class OverlayWindow(QWidget):
             self._frames_action = actions.sector_action(self._frames_name) or ""
         capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
         if capture:
-            self._refresh_target_window(now)
             if self._choice_sector != hovered:
                 self._choice_sector = hovered
                 self._choice_since = now
@@ -1681,6 +1705,7 @@ class OverlayManager(QObject):
         self._windows: dict[tuple[str, int], OverlayWindow] = {}
         self._centres: dict[OverlayWindow, QPoint] = {}
         self._active: OverlayWindow | None = None
+        self._target_window: dict[str, object] | None = None
         self._last_choice = ""
         self._app: QGuiApplication | None = None
 
@@ -1825,6 +1850,12 @@ class OverlayManager(QObject):
             except RuntimeError:  # pragma: no cover - window died with its screen
                 self._drop_window(key, window)
 
+    def set_target_window(self, info: dict[str, object] | None) -> None:
+        """Store the window under the cursor and pass it to every screen overlay."""
+        self._target_window = dict(info) if isinstance(info, dict) else None
+        for window in self._windows.values():
+            window.set_target_window(self._target_window)
+
     def begin_at(self, global_pos: QPoint) -> None:
         """Open the wheel centred on ``global_pos`` on the screen under it."""
         position = QPoint(global_pos)
@@ -1847,6 +1878,7 @@ class OverlayManager(QObject):
 
         window = self._window_for(screen)
         window.set_config(self._config)
+        window.set_target_window(self._target_window)
         self._centres[window] = position
         self._active = window
         window.begin(position)

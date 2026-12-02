@@ -335,6 +335,12 @@ class PingApp:
             )
         else:
             log.debug("trigger at (%s, %s)", x, y)
+        try:
+            self._overlay.set_target_window(
+                window_context.geometry(self._wheel_centre)
+            )
+        except Exception:  # pragma: no cover - geometry is optional
+            log.debug("cannot read the target window", exc_info=True)
         self._overlay.begin_at(self._wheel_centre)
         self._play("open")
 

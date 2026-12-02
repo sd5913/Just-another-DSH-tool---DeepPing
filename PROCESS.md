@@ -459,3 +459,15 @@ For more details during development, check out the docs.
   new outline/title layer is visual only.
 
 - 12.2.2026
+
+# V0.5.8: the target-window layer must be read before the overlay opens
+
+- The v0.5.7 auxiliary layer read the window under the cursor on every frame while
+  the overlay was already visible, so `WindowFromPoint` returned DeepPing's own
+  overlay and no target outline/title appeared. The geometry is now captured once
+  in the trigger handler, before `begin_at`, and stored on the manager; each
+  overlay applies it when it opens.
+- Tests still cover the overlay/choice paths; this is a timing fix, not a new
+  feature.
+
+- 12.2.2026
