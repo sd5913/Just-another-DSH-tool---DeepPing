@@ -80,11 +80,17 @@ export async function bridgeContext(options = {}) {
   return response.context;
 }
 
-export async function bridgeScreenshot(contextId, dx = 0, dy = 0, options = {}) {
+export async function bridgeScreenshot(
+  contextId,
+  dx = 0,
+  dy = 0,
+  mode = "focus",
+  options = {},
+) {
   const response = await bridgeRequest(
     "POST",
     "/v1/screenshot",
-    { contextId, dx, dy },
+    { contextId, dx, dy, mode },
     options,
   );
   return response.screenshot;

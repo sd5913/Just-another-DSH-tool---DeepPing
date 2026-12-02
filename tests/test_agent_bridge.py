@@ -45,9 +45,15 @@ class AgentBridgeTests(unittest.TestCase):
         self.port = self.bridge.start()
         self.addCleanup(self.bridge.stop)
 
-    def _capture(self, context_id: str, dx: int, dy: int) -> dict:
-        self.captures.append((context_id, dx, dy))
-        return {"contextId": context_id, "path": "shot.png", "width": 640, "height": 360}
+    def _capture(self, context_id: str, dx: int, dy: int, mode: str = "focus") -> dict:
+        self.captures.append((context_id, dx, dy, mode))
+        return {
+            "contextId": context_id,
+            "path": "shot.png",
+            "width": 640,
+            "height": 360,
+            "mode": mode,
+        }
 
     def _request(self, method: str, path: str, body=None, token=True, origin=None):
         headers = {}
@@ -93,7 +99,7 @@ class AgentBridgeTests(unittest.TestCase):
         )
         self.assertEqual(status, 200)
         self.assertTrue(payload["ok"])
-        self.assertEqual(self.captures, [("abc123", 100, -100)])
+        self.assertEqual(self.captures, [("abc123", 100, -100, "focus")])
 
     def test_reply_validation_and_rate_limit(self) -> None:
         status, payload = self._request("POST", "/v1/reply", {"text": "hello"})

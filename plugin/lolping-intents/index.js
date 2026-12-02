@@ -326,8 +326,15 @@ export function apply(ctx, config = {}) {
           type: "string",
           description: "Context id from deepping_context; omit to use the latest ping.",
         },
-        dx: { type: "integer", description: "Horizontal offset in pixels (optional)." },
-        dy: { type: "integer", description: "Vertical offset in pixels (optional)." },
+        mode: {
+          type: "string",
+          enum: ["focus", "titlebar", "window"],
+          description:
+            "focus = around the ping (default); titlebar = the whole title bar; " +
+            "window = the whole target window. Use titlebar/window when text is cut off.",
+        },
+        dx: { type: "integer", description: "Horizontal offset in pixels (focus mode)." },
+        dy: { type: "integer", description: "Vertical offset in pixels (focus mode)." },
       },
       output: screenshotOutput,
       async execute(args) {
@@ -349,6 +356,7 @@ export function apply(ctx, config = {}) {
             contextId,
             Number(args.dx ?? 0),
             Number(args.dy ?? 0),
+            String(args.mode ?? "focus"),
           );
         } catch (error) {
           throw new Error(`DeepPing screenshot failed: ${error?.message ?? error}`);

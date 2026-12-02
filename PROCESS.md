@@ -445,3 +445,17 @@ For more details during development, check out the docs.
   the existing choice layout/clamp tests.
 
 - 12.2.2026
+
+# V0.5.7: titlebar/window recapture and the target-window frame
+
+- `deepping_screenshot` accepts `mode`: `focus` (existing 640x360 with offsets),
+  `titlebar` (the target window's title bar) or `window` (the whole target
+  window, clamped to its screen). The latter two use the window rectangle
+  recorded at ping time, so no OCR or UIA is required.
+- The wheel's auxiliary frame now draws a third dashed outline for the target
+  window and its full title text. A long title can therefore be read before
+  release, and the agent can request a titlebar/window recapture when it is cut.
+- Window title text remains governed by the existing window-context level; the
+  new outline/title layer is visual only.
+
+- 12.2.2026

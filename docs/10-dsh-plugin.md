@@ -92,9 +92,12 @@ pid) under `%APPDATA%\lolping-desktop\`. The bridge is read-only:
 | Tool | Behaviour |
 | --- | --- |
 | `deepping_context` | Returns the latest ping: label, prompt, window, screenshot path, age, `contextId`. Context expires after 30 s or on the next ping. |
-| `deepping_screenshot` | Captures a fresh 640x360 image around the ping, shifted by `dx`/`dy` (clamped to the configurable 0-400 px offset limit). |
+| `deepping_screenshot` | Fresh capture. `mode=focus` (default) uses 640x360 around the ping with `dx`/`dy` clamped to the 0-400 px offset limit; `mode=titlebar` captures the target window's title bar; `mode=window` captures the whole target window (clamped to its screen). No OCR/UIA needed for the two window modes. |
 | `deepping_reply` | Shows a 6 s reverse-ping card near the ping (max 240 characters, rate-limited). Click dismisses it; it never steals focus. |
 
+The wheel's auxiliary frame also draws the target window (dashed outline plus its
+full title text when available), so a title that is wider than the 640x360 crop is
+visible before release; `mode=titlebar`/`window` can then recapture it without OCR.
 Safety: token required on every call, browser Origins are rejected, no desktop
 input is offered, and the offset limit is a user setting. Turning the setting off
 stops the bridge and removes `bridge.json`; old plugin versions keep working with

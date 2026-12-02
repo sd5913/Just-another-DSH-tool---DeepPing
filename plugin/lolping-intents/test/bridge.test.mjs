@@ -55,7 +55,7 @@ test("bridge tools call the loopback endpoints with the token", async () => {
   try {
     const context = await bridgeContext({ bridgePath: path });
     assert.equal(context.contextId, "ctx1");
-    const shot = await bridgeScreenshot("ctx1", 10, -5, { bridgePath: path });
+    const shot = await bridgeScreenshot("ctx1", 10, -5, "focus", { bridgePath: path });
     assert.equal(shot.path, "shot.png");
     await bridgeReply("hello", "onmyway", { bridgePath: path });
     assert.equal(seen[0].token, "secret");

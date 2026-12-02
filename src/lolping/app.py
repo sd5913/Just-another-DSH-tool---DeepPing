@@ -747,6 +747,7 @@ class PingApp:
             "promptSource": source,
             "window": window,
             "windowContext": level,
+            "windowGeometry": window_context.geometry(point),
             "screenshot": screenshot,
             "point": [int(point.x()), int(point.y())],
             "created": time.monotonic(),
@@ -774,9 +775,11 @@ class PingApp:
         ]
         return context
 
-    def _bridge_capture_sync(self, context_id: str, dx: int, dy: int) -> dict[str, object]:
+    def _bridge_capture_sync(
+        self, context_id: str, dx: int, dy: int, mode: str = "focus"
+    ) -> dict[str, object]:
         response: queue.Queue = queue.Queue(maxsize=1)
-        self._bridge_requests.put(("capture", (context_id, dx, dy), response))
+        self._bridge_requests.put(("capture", (context_id, dx, dy, mode), response))
         try:
             status, payload = response.get(timeout=8.0)
         except queue.Empty as exc:
@@ -804,7 +807,9 @@ class PingApp:
                 text, signal = payload
                 self._show_reply(text, signal)
 
-    def _gui_capture(self, context_id: str, dx: int, dy: int) -> dict[str, object]:
+    def _gui_capture(
+        self, context_id: str, dx: int, dy: int, mode: str = "focus"
+    ) -> dict[str, object]:
         with self._context_lock:
             context = dict(self._latest_context) if self._latest_context else None
         if not context or context.get("contextId") != context_id:
@@ -815,17 +820,45 @@ class PingApp:
         limit = max(0, int(getattr(self._config, "dsh_tool_offset_limit", 200) or 0))
         dx = max(-limit, min(limit, int(dx)))
         dy = max(-limit, min(limit, int(dy)))
-        x, y = (int(value) for value in context.get("point", [0, 0]))  # type: ignore[arg-type]
-        point = QPoint(x + dx, y + dy)
-        screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
-        if screen is None:
-            raise agent_bridge.BridgeError("no screen at the requested point")
-        width = max(160, int(getattr(self._config, "capture_width", 640)))
-        height = max(90, int(getattr(self._config, "capture_height", 360)))
+        base_x, base_y = (int(value) for value in context.get("point", [0, 0]))  # type: ignore[arg-type]
+        point = QPoint(base_x + dx, base_y + dy)
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         destination = intent.regions_dir() / f"tool-{stamp}.png"
-        if not intent.capture_centered(screen, point, width, height, destination):
-            raise agent_bridge.BridgeError("the screenshot could not be captured")
+        if mode == "focus":
+            screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+            if screen is None:
+                raise agent_bridge.BridgeError("no screen at the requested point")
+            width = max(160, int(getattr(self._config, "capture_width", 640)))
+            height = max(90, int(getattr(self._config, "capture_height", 360)))
+            if not intent.capture_centered(screen, point, width, height, destination):
+                raise agent_bridge.BridgeError("the screenshot could not be captured")
+        else:
+            geometry = context.get("windowGeometry")
+            if not isinstance(geometry, dict):
+                raise agent_bridge.BridgeError("no target window geometry for this ping")
+            raw = geometry.get("rect")
+            if not isinstance(raw, (list, tuple)) or len(raw) != 4:
+                raise agent_bridge.BridgeError("invalid target window geometry")
+            dpr = float(geometry.get("dpr") or 1.0) or 1.0
+            wx, wy, ww, wh = (int(round(float(value) / dpr)) for value in raw)
+            if mode == "titlebar":
+                wh = 48
+            screen = (
+                QGuiApplication.screenAt(QPoint(wx + ww // 2, wy + wh // 2))
+                or QGuiApplication.primaryScreen()
+            )
+            if screen is None:
+                raise agent_bridge.BridgeError("no screen for the target window")
+            bounds = screen.geometry()
+            left = max(bounds.left(), wx)
+            top = max(bounds.top(), wy)
+            right = min(bounds.right(), wx + ww)
+            bottom = min(bounds.bottom(), wy + wh)
+            width = max(1, right - left)
+            height = max(1, bottom - top)
+            point = QPoint(left + width // 2, top + height // 2)
+            if not intent.capture_rect(screen, (left, top, width, height), destination):
+                raise agent_bridge.BridgeError("the window screenshot could not be captured")
         level = str(getattr(self._config, "dsh_window_context", "off"))
         window = window_context.capture(point, level)
         label = str(context.get("label", ""))
@@ -852,6 +885,7 @@ class PingApp:
             "width": width,
             "height": height,
             "point": [point.x(), point.y()],
+            "mode": mode,
             "window": window,
             "prompt": prompt,
             "promptSource": source,

@@ -79,6 +79,23 @@ def make_record(
     }
 
 
+def capture_rect(screen, rect: tuple[int, int, int, int], destination: Path) -> bool:
+    """Grab a global logical rectangle and save it as a PNG."""
+    from PyQt5.QtCore import QRect
+    from PyQt5.QtGui import QGuiApplication
+
+    x, y, width, height = (int(value) for value in rect)
+    if screen is None or width <= 0 or height <= 0:
+        return False
+    origin = screen.geometry().topLeft()
+    pixmap = screen.grabWindow(
+        0, x - origin.x(), y - origin.y(), width, height
+    )
+    if pixmap.isNull():
+        return False
+    return pixmap.save(str(destination), "PNG")
+
+
 def capture_centered(
     screen, point, width: int, height: int, destination: Path
 ) -> bool:

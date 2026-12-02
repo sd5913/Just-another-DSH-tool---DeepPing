@@ -154,12 +154,20 @@ class AgentBridge:
         value.setdefault("offsetLimit", int(self._offset_limit() or 0))
         return value
 
-    def capture(self, context_id: str, dx: int, dy: int) -> dict[str, Any]:
+    def capture(
+        self, context_id: str, dx: int, dy: int, mode: str = "focus"
+    ) -> dict[str, Any]:
+        if mode not in ("focus", "titlebar", "window"):
+            raise BridgeError("unknown screenshot mode")
         limit = max(0, int(self._offset_limit() or 0))
-        dx = max(-limit, min(limit, int(dx)))
-        dy = max(-limit, min(limit, int(dy)))
+        if mode == "focus":
+            dx = max(-limit, min(limit, int(dx)))
+            dy = max(-limit, min(limit, int(dy)))
+        else:
+            dx = 0
+            dy = 0
         try:
-            return self._capture_provider(context_id, dx, dy)
+            return self._capture_provider(context_id, dx, dy, mode)
         except BridgeError:
             raise
         except Exception as exc:  # pragma: no cover - defensive
@@ -262,7 +270,8 @@ class _BridgeHandler(BaseHTTPRequestHandler):
                     raise BridgeError("contextId is required")
                 dx = int(body.get("dx") or 0)
                 dy = int(body.get("dy") or 0)
-                result = self.owner.capture(context_id, dx, dy)
+                mode = str(body.get("mode") or "focus")
+                result = self.owner.capture(context_id, dx, dy, mode)
                 self._send(200, {"ok": True, "screenshot": result})
                 return
             if route == "/v1/reply":

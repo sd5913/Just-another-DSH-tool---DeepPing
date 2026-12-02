@@ -24,23 +24,23 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.6**
+- Version: **0.5.7**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing makes no external network connections
   (DSH-mode searches open the default browser, which does; the opt-in agent
   bridge is loopback-only)
-- Latest release: **v0.5.6** (Windows package + GitHub Release).
+- Latest release: **v0.5.7** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.6** - `lolping-0.5.6-win64.zip`, 36.7 MB, SHA-256
-`fc143ef2054873a4d33038a0815907b6a29838e84e1dcda61f72b68b8a5c870f`.
+**Windows v0.5.7** - `lolping-0.5.7-win64.zip`, 36.7 MB, SHA-256
+`2297742fab3e91540679092cbfb5ad5238a2a08ae75ee179fc0813c4f47bab69`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
-- [Download lolping-0.5.6-win64.zip](release/lolping-0.5.6-win64.zip)
-- [GitHub Release v0.5.6](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.6)
+- [Download lolping-0.5.7-win64.zip](release/lolping-0.5.7-win64.zip)
+- [GitHub Release v0.5.7](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.7)
 
 
 
@@ -225,7 +225,7 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.6, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.7, no game awareness, no
   team or room features, no cross-platform support.
 
 

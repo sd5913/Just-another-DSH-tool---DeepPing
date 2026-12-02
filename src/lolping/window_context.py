@@ -101,6 +101,47 @@ def _read_window(hwnd: int) -> tuple[str, str, tuple[int, int, int, int] | None]
     return app, title, bounds
 
 
+def geometry(point) -> dict[str, object] | None:
+    """Physical rect + DPI for the window under ``point`` (privacy-free)."""
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        if not hasattr(ctypes, "windll"):
+            return None
+        user32 = ctypes.windll.user32
+        position = wintypes.POINT(int(point.x()), int(point.y()))
+        hwnd = int(user32.WindowFromPoint(position))
+        if not hwnd:
+            return None
+        root = int(user32.GetAncestor(hwnd, GA_ROOT))
+        if root:
+            hwnd = root
+        rect = wintypes.RECT()
+        if not user32.GetWindowRect(hwnd, ctypes.byref(rect)):
+            return None
+        dpr = 1.0
+        try:
+            from PyQt5.QtGui import QGuiApplication
+
+            screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+            if screen is not None:
+                dpr = float(screen.devicePixelRatio()) or 1.0
+        except Exception:
+            dpr = 1.0
+        app, title, _bounds = _read_window(hwnd)
+        return {
+            "hwnd": hwnd,
+            "rect": [rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top],
+            "dpr": dpr,
+            "app": app,
+            "title": sanitize_title(title),
+        }
+    except Exception:  # pragma: no cover - platform/edge
+        log.debug("cannot read window geometry", exc_info=True)
+        return None
+
+
 def capture(point, level: str) -> dict[str, object] | None:
     """Window under ``point`` (a QPoint), shaped for the privacy level."""
     if level not in LEVELS or level == "off":

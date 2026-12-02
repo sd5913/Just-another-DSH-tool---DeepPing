@@ -52,7 +52,7 @@ from PyQt5.QtGui import (
 )
 from PyQt5.QtWidgets import QWidget
 
-from . import actions, assets, dsh_environment, geo
+from . import actions, assets, dsh_environment, geo, window_context
 from .config import Config
 from .jarvis import JarvisRenderer
 from .geometry import (
@@ -194,6 +194,9 @@ class OverlayWindow(QWidget):
         self._choice_active = False
         self._choice_since = 0.0
         self._choice_hover = ""
+        self._target_window_rect: QRectF | None = None
+        self._target_window_title = ""
+        self._target_window_at = 0.0
         self.last_session_choice = ""
         # Continuous clock: the rings keep turning between openings and while
         # the cursor idles in the dead zone.
@@ -898,6 +901,33 @@ class OverlayWindow(QWidget):
             alpha = max(target, alpha - dt / _SEARCH_FADE_OUT)
         self._search_frames_alpha = alpha
 
+    def _refresh_target_window(self, now: float) -> None:
+        """Read the window under the cursor for the extra auxiliary frame."""
+        if now - self._target_window_at < 0.4:
+            return
+        self._target_window_at = now
+        try:
+            from PyQt5.QtGui import QCursor
+
+            info = window_context.geometry(QCursor.pos())
+            if not info:
+                self._target_window_rect = None
+                self._target_window_title = ""
+                return
+            rect = info.get("rect")
+            if not isinstance(rect, (list, tuple)) or len(rect) != 4:
+                self._target_window_rect = None
+                return
+            dpr = float(info.get("dpr") or 1.0) or 1.0
+            x, y, w, h = (float(value) / dpr for value in rect)
+            top_left = self.mapFromGlobal(QPoint(round(x), round(y)))
+            self._target_window_rect = QRectF(
+                float(top_left.x()), float(top_left.y()), w, h
+            )
+            self._target_window_title = str(info.get("title") or "")
+        except Exception:  # pragma: no cover - defensive
+            self._target_window_rect = None
+
     def _advance_parent_frames(self, hovered: int, dwelling: bool, now: float) -> float:
         """Update the parent wheel hover/frames; returns the frame target alpha."""
         if dwelling:
@@ -905,6 +935,7 @@ class OverlayWindow(QWidget):
             self._frames_action = actions.sector_action(self._frames_name) or ""
         capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
         if capture:
+            self._refresh_target_window(now)
             if self._choice_sector != hovered:
                 self._choice_sector = hovered
                 self._choice_since = now
@@ -999,6 +1030,24 @@ class OverlayWindow(QWidget):
             painter.setPen(QColor(255, 210, 140, 230))
             caption = (self._frames_name or "CAPTURE").upper() + "  ·  RELEASE TO CAPTURE"
             painter.drawText(QPointF(cx - 90, outer.bottom() + 24), caption)
+            if self._target_window_rect is not None:
+                target = self._target_window_rect
+                painter.setPen(QPen(QColor(120, 200, 255, 190), 1.0, Qt.DashLine))
+                painter.setBrush(Qt.NoBrush)
+                painter.drawRect(target)
+                label = "TARGET WINDOW  {} x {}".format(
+                    int(round(target.width())), int(round(target.height()))
+                )
+                painter.setFont(QFont("Consolas", 8, QFont.Bold))
+                painter.setPen(QColor(150, 210, 255, 230))
+                painter.drawText(QPointF(target.left() + 8, target.top() + 18), label)
+                if self._target_window_title:
+                    painter.setFont(QFont("Consolas", 8))
+                    painter.setPen(QColor(190, 210, 230, 210))
+                    title = self._target_window_title
+                    if len(title) > 64:
+                        title = title[:61] + "..."
+                    painter.drawText(QPointF(target.left() + 8, target.top() + 30), title)
         finally:
             painter.restore()
 
