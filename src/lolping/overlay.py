@@ -1082,6 +1082,14 @@ class OverlayWindow(QWidget):
                     if len(title) > 64:
                         title = title[:61] + "..."
                     painter.drawText(QPointF(target.left() + 8, target.top() + 30), title)
+                dual = str(getattr(self._config, "dsh_dual_view", "off"))
+                if dual != "off":
+                    painter.setFont(QFont("Consolas", 8, QFont.Bold))
+                    painter.setPen(QColor(120, 200, 255, 230))
+                    painter.drawText(
+                        QPointF(target.left() + 8, target.top() + 44),
+                        "DUAL VIEW: " + dual.upper(),
+                    )
         finally:
             painter.restore()
 

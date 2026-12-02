@@ -521,3 +521,18 @@ For more details during development, check out the docs.
   alive and each one would deliver the same intent again.
 
 - 12.2.2026
+
+# V0.5.11: Dual View (focus + window/screen context)
+
+- New setting `Dual View: Off / Auto / Always`. Off keeps the old behaviour; Auto
+  adds a second image only when the focus crop is near-blank (luminance variance
+  below threshold); Always always adds it. The second image is the target window,
+  or the full screen when there is no window, downscaled to a 1280 px long edge
+  and skipped when it is nearly identical to the focus crop.
+- The follow-up sends the detail image first, the context image second, and
+  appends an explicit prompt note about the order. Plugin 0.1.14 admits both as
+  durable attachments in one message.
+- The auxiliary frame shows `DUAL VIEW: AUTO/ALWAYS` next to the target window
+  outline.
+
+- 12.2.2026

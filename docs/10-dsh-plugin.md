@@ -83,6 +83,22 @@ After installation the row appears as **LoLPing intents**.
 The bundle installer (`plugin_manager` / Settings → Plugins) can also be used
 with the packed `.tgz`.
 
+## Dual View
+
+Settings -> DSH -> **Dual View** adds a second image to the follow-up:
+
+| Mode | Behaviour |
+| --- | --- |
+| Off (default) | only the 640x360 focus crop |
+| Auto | add the target window/screen only when the focus crop is near-blank (low luminance variance) |
+| Always | always add the target window, or the current screen when there is no window |
+
+The second image is downscaled to a 1280 px long edge, skipped when it would be
+almost identical to the focus crop, and sent in the same user message after the
+detail image. The prompt labels the order ("image 1 = detail, image 2 = context").
+The wheel's auxiliary frame shows `DUAL VIEW: AUTO/ALWAYS` next to the target
+window outline.
+
 ## Agent tools bridge (plugin 0.1.9)
 
 Enable **Settings -> DSH -> Allow agent tools** (default off). DeepPing then starts

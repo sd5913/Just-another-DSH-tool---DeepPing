@@ -57,6 +57,9 @@ def make_record(
     prompt_source: str = "",
     window: dict[str, Any] | None = None,
     window_context: str = "",
+    context_screenshot: str = "",
+    context_kind: str = "",
+    dual_view: str = "",
 ) -> dict[str, Any]:
     return {
         "ts": dt.datetime.now().astimezone().isoformat(timespec="milliseconds"),
@@ -76,6 +79,9 @@ def make_record(
         "prompt_source": prompt_source,
         "window": window,
         "window_context": window_context,
+        "context_screenshot": context_screenshot,
+        "context_kind": context_kind,
+        "dual_view": dual_view,
     }
 
 

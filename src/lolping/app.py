@@ -31,7 +31,7 @@ from typing import Any
 
 from PyQt5.QtCore import QEvent, QObject, QPoint, QTimer, Qt, QUrl
 from PyQt5.QtGui import QDesktopServices, QGuiApplication
-from PyQt5.QtGui import QColor, QCursor, QIcon, QPainter, QPen, QPixmap
+from PyQt5.QtGui import QColor, QCursor, QIcon, QImage, QPainter, QPen, QPixmap
 from PyQt5.QtWidgets import (
     QAction,
     QApplication,
@@ -43,6 +43,7 @@ from PyQt5.QtWidgets import (
 from . import (
     __version__,
     agent_bridge,
+    image_info,
     prompting,
     reply_card,
     window_context,
@@ -625,6 +626,9 @@ class PingApp:
         prompt_source: str = "",
         window: dict[str, object] | None = None,
         window_context_level: str = "",
+        context_screenshot: str = "",
+        context_kind: str = "",
+        dual_view: str = "",
     ) -> None:
         record = intent.make_record(
             sector=self._sector_index(name),
@@ -642,6 +646,9 @@ class PingApp:
             prompt_source=prompt_source,
             window=window,
             window_context=window_context_level,
+            context_screenshot=context_screenshot,
+            context_kind=context_kind,
+            dual_view=dual_view,
         )
         try:
             path = intent.append_intent(record)
@@ -672,12 +679,21 @@ class PingApp:
         saved = intent.capture_centered(screen, point, width, height, destination)
         level = str(getattr(self._config, "dsh_window_context", "off"))
         window = window_context.capture(point, level)
+        geometry = window_context.geometry(point)
         template, source = prompting.template_for_sector(
             self._config, self._sector_index(name)
         )
         window_line = window_context.describe(window)
         prompt = prompting.resolve_followup_prompt(template, name, window_line)
         screenshot = str(destination) if saved else ""
+        dual_mode = str(getattr(self._config, "dsh_dual_view", "off"))
+        context_screenshot = ""
+        context_kind = ""
+        if saved and dual_mode != "off":
+            if dual_mode == "always" or image_info.low_information(destination):
+                context_screenshot, context_kind = self._capture_dual_context(
+                    screen, point, destination, geometry, stamp
+                )
         self._write_dsh_intent(
             name, point, actions.CAPTURE_REGION,
             region=region,
@@ -687,14 +703,84 @@ class PingApp:
             prompt_source=source,
             window=window,
             window_context_level=level,
+            context_screenshot=context_screenshot,
+            context_kind=context_kind,
+            dual_view=dual_mode,
         )
         self._remember_context(
             name, point, prompt, source, window, level, screenshot,
             actions.CAPTURE_REGION,
+            geometry=geometry,
+            context_screenshot=context_screenshot,
+            context_kind=context_kind,
+            dual_view=dual_mode,
         )
         # The capture is written before the DSH window comes forward, so the
         # screenshot never contains DSH itself.
         QTimer.singleShot(150, lambda: self._activate_dsh_window(session_choice))
+
+    def _capture_dual_context(
+        self,
+        screen,
+        point: QPoint,
+        focus_path: Path,
+        geometry: dict[str, object] | None,
+        stamp: str,
+    ) -> tuple[str, str]:
+        """Capture the target window (or the screen) for Dual View."""
+        try:
+            width = max(160, int(getattr(self._config, "capture_width", 640)))
+            height = max(90, int(getattr(self._config, "capture_height", 360)))
+            kind = "screen"
+            left = top = 0
+            right = bottom = 0
+            rect = geometry.get("rect") if isinstance(geometry, dict) else None
+            if isinstance(rect, (list, tuple)) and len(rect) == 4:
+                dpr = float(geometry.get("dpr") or 1.0) or 1.0
+                left, top = (int(round(float(rect[0]) / dpr)), int(round(float(rect[1]) / dpr)))
+                right = left + int(round(float(rect[2]) / dpr))
+                bottom = top + int(round(float(rect[3]) / dpr))
+                kind = "window"
+            if not (right > left and bottom > top):
+                bounds = screen.geometry()
+                left, top, right, bottom = (
+                    bounds.left(),
+                    bounds.top(),
+                    bounds.right() + 1,
+                    bounds.bottom() + 1,
+                )
+                kind = "screen"
+            bounds = screen.geometry()
+            left = max(bounds.left(), left)
+            top = max(bounds.top(), top)
+            right = min(bounds.right() + 1, right)
+            bottom = min(bounds.bottom() + 1, bottom)
+            width = max(1, right - left)
+            height = max(1, bottom - top)
+            focus = QImage(str(focus_path))
+            if kind == "window" and not focus.isNull():
+                focus_area = focus.width() * focus.height()
+                if focus_area and width * height <= focus_area * 1.25:
+                    return "", ""
+            destination = intent.regions_dir() / f"context-{stamp}.png"
+            if not intent.capture_rect(screen, (left, top, width, height), destination):
+                return "", ""
+            image = QImage(str(destination))
+            if image.isNull():
+                return "", ""
+            maximum = 1280
+            if max(image.width(), image.height()) > maximum:
+                image = image.scaled(
+                    maximum,
+                    maximum,
+                    Qt.KeepAspectRatio,
+                    Qt.SmoothTransformation,
+                )
+                image.save(str(destination), "PNG")
+            return str(destination), kind
+        except Exception:  # pragma: no cover - capture is optional
+            log.exception("dual view capture failed")
+            return "", ""
 
     # ---------------------------------------------------------- agent bridge
     def _start_agent_bridge(self) -> None:
@@ -744,6 +830,10 @@ class PingApp:
         level: str,
         screenshot: str,
         action: str,
+        geometry: dict[str, object] | None = None,
+        context_screenshot: str = "",
+        context_kind: str = "",
+        dual_view: str = "",
     ) -> None:
         context = {
             "contextId": secrets.token_hex(8),
@@ -753,8 +843,11 @@ class PingApp:
             "promptSource": source,
             "window": window,
             "windowContext": level,
-            "windowGeometry": window_context.geometry(point),
+            "windowGeometry": geometry or window_context.geometry(point),
             "screenshot": screenshot,
+            "contextScreenshot": context_screenshot,
+            "contextKind": context_kind,
+            "dualView": dual_view,
             "point": [int(point.x()), int(point.y())],
             "created": time.monotonic(),
             "ttl": 300.0,

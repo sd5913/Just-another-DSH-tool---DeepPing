@@ -125,31 +125,54 @@ function jsonOutput(schema) {
  * text plus the screenshot path so the agent can read it with `read_image`.
  */
 async function captureContent(ctx, intent, path, data) {
-  const text = { type: "text", text: enemyMissingPrompt(intent) };
+  const images = [
+    {
+      type: "image",
+      data,
+      mediaType: "image/png",
+      name: basename(path) || "region.png",
+    },
+  ];
+  const extra = typeof intent?.context_screenshot === "string"
+    ? intent.context_screenshot.trim()
+    : "";
+  if (extra) {
+    try {
+      images.push({
+        type: "image",
+        data: readFileSync(extra).toString("base64"),
+        mediaType: "image/png",
+        name: basename(extra) || "context.png",
+      });
+    } catch (error) {
+      debugLog(`dual-view context read failed: ${error?.message ?? error}`);
+    }
+  }
+  let prompt = enemyMissingPrompt(intent);
+  if (images.length > 1) {
+    prompt +=
+      "\n\nTwo images are attached: image 1 is the area around the cursor " +
+      "(detail); image 2 is the wider context (target window or screen). " +
+      "Answer about image 1 and use image 2 for orientation.";
+  }
+  const text = { type: "text", text: prompt };
   const attachments = ctx.get?.("attachments");
   if (attachments !== undefined && typeof attachments.admitPromptContent === "function") {
     try {
-      const admitted = await attachments.admitPromptContent([
-        text,
-        {
-          type: "image",
-          data,
-          mediaType: "image/png",
-          name: basename(path) || "region.png",
-        },
-      ]);
+      const admitted = await attachments.admitPromptContent([text, ...images]);
       return admitted;
     } catch (error) {
       debugLog(`image admission failed, falling back to path: ${error?.message ?? error}`);
     }
   }
+  const paths = [path, ...(images.length > 1 ? [extra] : [])];
   return [
     text,
     {
       type: "text",
       text:
-        "No image is attached to this message. Read the screenshot from this " +
-        `path with the read_image tool: ${path}`,
+        "No image is attached to this message. Read the screenshot(s) from " +
+        `these paths with the read_image tool: ${paths.join(", ")}`,
     },
   ];
 }

@@ -125,6 +125,8 @@ class Config:
     dsh_window_context: str = "off"
     #: Per-sector prompt overrides keyed by the sector index.
     dsh_sector_prompts: dict[int, str] = field(default_factory=dict)
+    #: Dual View: off / auto / always (focus + window/screen context).
+    dsh_dual_view: str = "off"
     #: Expose the read-only local bridge to the optional DSH plugin.
     dsh_agent_tools: bool = False
     #: Maximum screenshot offset (px) the agent may request.
@@ -208,6 +210,9 @@ class Config:
         )
         config.dsh_mode = _flag(data.get("dsh_mode"), config.dsh_mode)
         config.dsh_agent_tools = _flag(data.get("dsh_agent_tools"), config.dsh_agent_tools)
+        dual = data.get("dsh_dual_view")
+        if isinstance(dual, str) and dual in ("off", "auto", "always"):
+            config.dsh_dual_view = dual
         config.dsh_tool_offset_limit = int(
             _number(data.get("dsh_tool_offset_limit"), 0, 400, config.dsh_tool_offset_limit)
         )

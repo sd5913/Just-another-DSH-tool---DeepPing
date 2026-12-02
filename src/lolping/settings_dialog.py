@@ -497,6 +497,7 @@ class SettingsDialog(QDialog):
             ),
             dsh_sector_prompts=dict(self._sector_prompts),
             dsh_agent_tools=bool(self._agent_tools_check.isChecked()),
+            dsh_dual_view=str(self._dual_view_combo.currentData() or "off"),
             dsh_tool_offset_limit=int(self._agent_offset_spin.value()),
             settings_night_mode=bool(self._night_check.isChecked()),
         )
@@ -897,6 +898,22 @@ class SettingsDialog(QDialog):
         )
         offset_row.addWidget(self._agent_offset_spin, 1)
         layout.addLayout(offset_row)
+
+        dual_row = QHBoxLayout()
+        dual_row.addWidget(QLabel("Dual View:", group))
+        self._dual_view_combo = QComboBox(group)
+        for data, label in (
+            ("off", "Off"),
+            ("auto", "Auto (only when the crop is uninformative)"),
+            ("always", "Always (focus + window/screen)"),
+        ):
+            self._dual_view_combo.addItem(label, data)
+        self._dual_view_combo.setToolTip(
+            "Adds a second image: the target window, or the screen when there is no\n"
+            "window. Auto only adds it when the focus crop is near-blank."
+        )
+        dual_row.addWidget(self._dual_view_combo, 1)
+        layout.addLayout(dual_row)
         for data, label in (
             ("off", "Off (default)"),
             ("app", "App only"),
@@ -1054,6 +1071,10 @@ class SettingsDialog(QDialog):
         )
         self._window_context_combo.setCurrentIndex(index if index >= 0 else 0)
         self._agent_tools_check.setChecked(bool(getattr(config, "dsh_agent_tools", False)))
+        dual_index = self._dual_view_combo.findData(
+            str(getattr(config, "dsh_dual_view", "off"))
+        )
+        self._dual_view_combo.setCurrentIndex(dual_index if dual_index >= 0 else 0)
         self._agent_offset_spin.setValue(
             int(getattr(config, "dsh_tool_offset_limit", 200) or 0)
         )

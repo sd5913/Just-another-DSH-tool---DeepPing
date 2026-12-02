@@ -24,23 +24,23 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.10**
+- Version: **0.5.11**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing makes no external network connections
   (DSH-mode searches open the default browser, which does; the opt-in agent
   bridge is loopback-only)
-- Latest release: **v0.5.10** (Windows package + GitHub Release).
+- Latest release: **v0.5.11** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.10** - `lolping-0.5.10-win64.zip`, 36.7 MB, SHA-256
-`4b98a70e5ae79af2164a108a6ba8276f0157dd26bf65194c61c4ada4e3c768f5`.
+**Windows v0.5.11** - `lolping-0.5.11-win64.zip`, 36.7 MB, SHA-256
+`cde81e62f4af0aae1d9b6be12430d2581db975fdd1e1b7e7b9b2951194b5d470`.
 Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
 folder must stay next to it. The executable is unsigned, so Windows SmartScreen
 may ask for confirmation.
 
-- [Download lolping-0.5.10-win64.zip](release/lolping-0.5.10-win64.zip)
-- [GitHub Release v0.5.10](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.10)
+- [Download lolping-0.5.11-win64.zip](release/lolping-0.5.11-win64.zip)
+- [GitHub Release v0.5.11](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.11)
 
 
 
@@ -99,12 +99,14 @@ may ask for confirmation.
 - Tray menu (Settings, ping history, config folder, pause/resume, quit), local
   JSONL logs and an optional latency probe; tolerant configuration loading.
 - **DSH bundle** in `plugin/lolping-intents`: exposes the intent log as the
-  `lolping_intents` tool, tails it, and hands Enemy Missing captures to the
-  active DSH session as durable image attachments. Plugin 0.1.13 can also use an
-  optional read-only local bridge (`deepping_context`, `deepping_screenshot`,
-  `deepping_reply`) when **Allow agent tools** is on; replies appear as reverse
-  ping cards. Install it from a **tarball** (a linked directory cannot resolve
-  DSH's own packages and silently fails to load; see `docs/10-dsh-plugin.md`).
+  `lolping_intents` tool, tails it, and hands capture/follow-up images to the
+  active DSH session as durable attachments. **Dual View** (Settings -> DSH)
+  can add a second image: the target window, or the screen when there is no
+  window. Plugin 0.1.14 also supports the optional read-only bridge
+  (`deepping_context`, `deepping_screenshot`, `deepping_reply`) when
+  **Allow agent tools** is on; replies appear as reverse ping cards. Install
+  from a **tarball** (a linked directory cannot resolve DSH's own packages and
+  silently fails to load; see `docs/10-dsh-plugin.md`).
 
 ## Quick start
 
@@ -225,7 +227,7 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.10, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.11, no game awareness, no
   team or room features, no cross-platform support.
 
 
