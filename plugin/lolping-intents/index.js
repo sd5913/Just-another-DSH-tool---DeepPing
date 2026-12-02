@@ -34,6 +34,7 @@ import {
   pickLatestSession,
   pickMostRecentSession,
   pollNew,
+  readArchivedSessionIds,
   readIntents,
   summary,
 } from "./lib/intents.js";
@@ -203,14 +204,18 @@ async function followUpCapture(ctx, config, intent) {
     const sessions = ctx.get?.("sessions");
     const preferred = process.env.DSH_SESSION_ID;
     const preferredHit = preferred ? sessions?.store?.get?.(preferred) : undefined;
-    const recent = pickMostRecentSession(sessions?.store);
+    const archived = readArchivedSessionIds();
+    const recent = pickMostRecentSession(sessions?.store, archived);
     // The plugin host env survives session switches; the visible chat is the
     // one with the latest activity, so prefer recency over the stale env id.
     debugLog(
       `current-session preferred=${preferred ?? "none"} ` +
-        `preferredFound=${Boolean(preferredHit)} recent=${recent?.id ?? "none"}`,
+        `preferredFound=${Boolean(preferredHit)} ` +
+        `archived=${archived.size} recent=${recent?.id ?? "none"}`,
     );
-    return recent ?? preferredHit ?? pickLatestSession(sessions?.store);
+    if (recent) return recent;
+    if (preferredHit && !archived.has(preferredHit.id)) return preferredHit;
+    return pickLatestSession(sessions?.store);
   };
 
   if (!wantedNew) {

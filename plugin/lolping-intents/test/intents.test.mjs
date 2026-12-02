@@ -13,6 +13,7 @@ import {
   pickLatestSession,
   pickMostRecentSession,
   pollNew,
+  readArchivedSessionIds,
   readIntents,
   summary,
 } from "../lib/intents.js";
@@ -155,4 +156,12 @@ test("pickMostRecentSession prefers updatedAt over createdAt", () => {
   const newerCreated = { id: "newer", header: { createdAt: 4000, updatedAt: 4500 } };
   const store = new Map([["older", older], ["newer", newerCreated]]);
   assert.equal(pickMostRecentSession(store).id, "older");
+});
+
+test("archived sessions are excluded from current-session recency", () => {
+  const old = { id: "old", header: { createdAt: 1000, updatedAt: 9000 } };
+  const archived = { id: "archived", header: { createdAt: 2000, updatedAt: 10000 } };
+  const store = new Map([["old", old], ["archived", archived]]);
+  assert.equal(pickMostRecentSession(store, new Set(["archived"])).id, "old");
+  assert.equal(readArchivedSessionIds("Z:/does/not/exist").size, 0);
 });

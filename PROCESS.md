@@ -497,3 +497,13 @@ For more details during development, check out the docs.
   bridge is up but the context expired, instead of calling the bridge unavailable.
 
 - 12.2.2026
+
+# V0.5.10 hotfix: never target archived sessions
+
+- The recency rule picked session-7e09d998, but that session is archived, so the
+  ping went to a chat the user could not see. The plugin now reads
+  %USERPROFILE%/.dsh/storages/workspace.json and excludes every id in
+  rchivedSessionIds before choosing the most recent current session.
+- Install plugin 0.1.12 and restart DSH; the app zip is unchanged.
+
+- 12.2.2026

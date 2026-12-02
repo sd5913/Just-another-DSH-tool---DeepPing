@@ -100,6 +100,22 @@ export function newestSessionAfter(store, sinceMs) {
   return best?.session;
 }
 
+/** Archived session ids from the DSH workspace store (visible = not archived). */
+export function readArchivedSessionIds(path = workspaceStorePath()) {
+  try {
+    const raw = JSON.parse(readFileSync(path, "utf8"));
+    const ids = raw?.tables?.session?.archivedSessionIds;
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return new Set();
+  }
+}
+
+export function workspaceStorePath() {
+  const home = process.env.DSH_HOME || join(homedir(), ".dsh");
+  return join(home, "storages", "workspace.json");
+}
+
 /** Session recency for "current": updatedAt first, then createdAt. */
 export function sessionRecency(session) {
   const header = session?.header ?? {};
@@ -110,10 +126,11 @@ export function sessionRecency(session) {
 }
 
 /** Most recently used live session (falls back to newest when no updatedAt). */
-export function pickMostRecentSession(store) {
+export function pickMostRecentSession(store, excludeIds = new Set()) {
   if (!store || typeof store.values !== "function") return undefined;
   let best;
   for (const session of store.values()) {
+    if (excludeIds.has(session?.id)) continue;
     const recency = sessionRecency(session);
     if (!best || recency >= best.recency) best = { recency, session };
   }

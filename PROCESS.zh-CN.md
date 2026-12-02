@@ -430,3 +430,12 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
   first"，不再误报桥不可用。
 
 - 12.2.2026
+
+# V0.5.10 热修复：不要投递到已归档会话
+
+- 按活跃度选会话时选中了 session-7e09d998，但它在 DSH 中已归档，于是 ping 进入了用户
+  看不到的聊天。插件现在读取 %USERPROFILE%/.dsh/storages/workspace.json，选择当前会话
+  前排除 rchivedSessionIds 中的所有 id。
+- 需要安装插件 0.1.12 并重启 DSH；应用 zip 不变。
+
+- 12.2.2026
