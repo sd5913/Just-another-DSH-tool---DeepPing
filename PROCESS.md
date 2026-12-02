@@ -433,3 +433,15 @@ For more details during development, check out the docs.
   the bridge and removes `bridge.json`; old plugins keep the one-shot follow-up.
 
 - 12.1.2026
+
+# V0.5.6: leaving the Enemy Missing submenu
+
+- Once the NEW SESSION / CURRENT SESSION boxes were open, moving the cursor back
+  to the wheel did not leave the submenu: a release still committed the original
+  capture with the fallback choice. The frame update now keeps the submenu open
+  only while the cursor stays on the same sector or over one of the boxes; moving
+  to another slice or the dead zone closes it and returns to the parent wheel.
+- Tests cover the three exit paths (another slice, dead zone, choice boxes) and
+  the existing choice layout/clamp tests.
+
+- 12.2.2026

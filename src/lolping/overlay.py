@@ -874,33 +874,50 @@ class OverlayWindow(QWidget):
             self._frame_dwell_since = now
         dwelling = hovered >= 0 and (now - self._frame_dwell_since) >= 0.5
         if self._choice_active:
-            self._choice_hover = self._choice_at(self._local_cursor())
-            target = 1.0
-        else:
-            if dwelling:
-                self._frames_name = self._sector_name(hovered)
-                self._frames_action = actions.sector_action(self._frames_name) or ""
-            capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
-            if capture:
-                if self._choice_sector != hovered:
-                    self._choice_sector = hovered
-                    self._choice_since = now
-                    self._choice_hover = ""
-                if dwelling and (now - self._choice_since) >= 0.5:
-                    self._choice_active = True
-                    self._choice_since = now
-                    self._choice_hover = self._choice_at(self._local_cursor())
+            local = self._local_cursor()
+            choice_hover = self._choice_at(local)
+            keeps_choices = choice_hover != "" or hovered == self._choice_sector
+            if keeps_choices:
+                self._choice_hover = choice_hover
+                target = 1.0
             else:
+                # Moving the cursor back to another slice (or the dead zone)
+                # leaves the submenu and returns to the parent wheel, so a
+                # release behaves like a normal slice selection again.
+                self._choice_active = False
                 self._choice_sector = -1
                 self._choice_since = 0.0
                 self._choice_hover = ""
-            target = 1.0 if (self._search_frames_hold or dwelling) else 0.0
+                target = self._advance_parent_frames(hovered, dwelling, now)
+        else:
+            target = self._advance_parent_frames(hovered, dwelling, now)
         alpha = self._search_frames_alpha
         if target > alpha:
             alpha = min(target, alpha + dt / _SEARCH_FADE_IN)
         else:
             alpha = max(target, alpha - dt / _SEARCH_FADE_OUT)
         self._search_frames_alpha = alpha
+
+    def _advance_parent_frames(self, hovered: int, dwelling: bool, now: float) -> float:
+        """Update the parent wheel hover/frames; returns the frame target alpha."""
+        if dwelling:
+            self._frames_name = self._sector_name(hovered)
+            self._frames_action = actions.sector_action(self._frames_name) or ""
+        capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
+        if capture:
+            if self._choice_sector != hovered:
+                self._choice_sector = hovered
+                self._choice_since = now
+                self._choice_hover = ""
+            if dwelling and (now - self._choice_since) >= 0.5:
+                self._choice_active = True
+                self._choice_since = now
+                self._choice_hover = self._choice_at(self._local_cursor())
+        else:
+            self._choice_sector = -1
+            self._choice_since = 0.0
+            self._choice_hover = ""
+        return 1.0 if (self._search_frames_hold or dwelling) else 0.0
 
     def begin_search_frames(self) -> None:
         """Keep the frames up across the capture/OCR phase."""

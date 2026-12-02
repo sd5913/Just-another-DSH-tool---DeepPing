@@ -8,8 +8,8 @@
 爆裂动画确认你的选择，这次标记被追加到本地日志文件。
 
 **DeepPing 不是游戏内工具。** 它不读写《英雄联盟》的内存，不注入游戏进程、不与游戏进程
-通信，不使用 Riot API；DeepPing 进程本身不建立任何网络连接（没有 socket、HTTP、DNS 或
-遥测）。它只是一个普通的桌面叠加层：在鼠标位置画一个半透明轮盘，并把用户选中的标记记录
+通信，不使用 Riot API。DeepPing 进程不建立任何**外部**网络连接（没有互联网 socket、
+HTTP、DNS 或遥测）；可选的 agent 桥只在开启时监听 127.0.0.1。它只是一个普通的桌面叠加层：在鼠标位置画一个半透明轮盘，并把用户选中的标记记录
 到本地 JSONL 文件。唯一可能触发的网络行为是刻意的、由用户发起的：DSH 模式下提交
 On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由浏览器发出，而不是 DeepPing；
 可选的 DSH 插件只读取本地意图文件，并把截图交给 DSH agent；agent 的模型流量属于 DSH，不属于 DeepPing。
@@ -18,20 +18,21 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.5**
+- 版本：**0.5.6**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
-- 无其他运行时依赖；DeepPing 自身不建立网络连接（搜索由默认浏览器完成）
-- 最新发布：**v0.5.5**（Windows 安装包 + GitHub Release）。
+- 无其他运行时依赖；DeepPing 不建立外部网络连接（搜索由默认浏览器完成；可选的
+  agent 桥仅限回环地址）
+- 最新发布：**v0.5.6**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.5** —— `lolping-0.5.5-win64.zip`，36.7 MB，SHA-256
-`PENDING_HASH`。
+**Windows v0.5.6** —— `lolping-0.5.6-win64.zip`，36.7 MB，SHA-256
+`fc143ef2054873a4d33038a0815907b6a29838e84e1dcda61f72b68b8a5c870f`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.5-win64.zip](release/lolping-0.5.5-win64.zip)
-- [GitHub Release v0.5.5](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.5)
+- [下载 lolping-0.5.6-win64.zip](release/lolping-0.5.6-win64.zip)
+- [GitHub Release v0.5.6](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.6)
 
 
 
@@ -187,7 +188,7 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.5 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.6 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 

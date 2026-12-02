@@ -11,6 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from PyQt5.QtCore import QPoint  # noqa: E402
+from unittest import mock  # noqa: E402
 from PyQt5.QtWidgets import QApplication  # noqa: E402
 
 from lolping.config import Config  # noqa: E402
@@ -73,3 +74,41 @@ class ChoiceLayoutTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ChoiceExitTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.app = QApplication.instance() or QApplication([])
+        self.window = OverlayWindow(
+            self.app.primaryScreen(), Config(theme="jarvis", wheel_radius=130)
+        )
+        self.window._center = self.window.mapToGlobal(QPoint(400, 300))
+        self.window._choice_active = True
+        self.window._choice_sector = 4
+        self.window._search_frames_alpha = 1.0
+        self.addCleanup(self.window.shutdown)
+
+    def _advance(self, hovered: int, choice_hover: str) -> None:
+        with mock.patch.object(
+            self.window, "_capture_sector_active", return_value=hovered
+        ), mock.patch.object(
+            self.window, "_choice_at", return_value=choice_hover
+        ):
+            self.window._advance_search_frames(0.016)
+
+    def test_moving_to_another_slice_closes_the_submenu(self) -> None:
+        self._advance(7, "")
+        self.assertFalse(self.window._choice_active)
+        self.assertEqual(self.window._choice_sector, -1)
+
+    def test_staying_on_the_same_slice_keeps_it_open(self) -> None:
+        self._advance(4, "")
+        self.assertTrue(self.window._choice_active)
+
+    def test_hovering_a_choice_box_keeps_it_open(self) -> None:
+        self._advance(-1, "new")
+        self.assertTrue(self.window._choice_active)
+
+    def test_moving_to_the_dead_zone_closes_it(self) -> None:
+        self._advance(-1, "")
+        self.assertFalse(self.window._choice_active)

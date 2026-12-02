@@ -34,3 +34,5 @@ assets/icons/*.jpg
 !release/lolping-0.5.5-win64.zip
 !release/lolping-0.5.5-win64.zip.sha256
 !release/lolping-intents-0.1.9.tgz
+!release/lolping-0.5.6-win64.zip
+!release/lolping-0.5.6-win64.zip.sha256
