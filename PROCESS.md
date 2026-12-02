@@ -471,3 +471,15 @@ For more details during development, check out the docs.
   feature.
 
 - 12.2.2026
+
+# V0.5.9: right-click dismissal must not be undone by dwell
+
+- After right-clicking out of the Enemy Missing submenu, the cursor was still on
+  the same slice, so the dwell timer immediately popped the options up again.
+  `escape_choice()` now records the dismissed sector for this gesture; the parent
+  frame logic keeps the wheel and frames but does not re-open the submenu until
+  the cursor leaves that slice. Leaving and hovering it again starts a fresh
+  0.5 s dwell, as before.
+- Tests cover the no-reopen path and the leave/re-enter path.
+
+- 12.2.2026

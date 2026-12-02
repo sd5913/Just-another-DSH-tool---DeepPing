@@ -197,6 +197,7 @@ class OverlayWindow(QWidget):
         self._target_window_rect: QRectF | None = None
         self._target_window_title = ""
         self._target_window_source: dict[str, object] | None = None
+        self._choice_blocked_sector = -1
         self.last_session_choice = ""
         # Continuous clock: the rings keep turning between openings and while
         # the cursor idles in the dead zone.
@@ -320,6 +321,7 @@ class OverlayWindow(QWidget):
         """Show the wheel centred on ``global_pos`` and start the animation."""
         self._apply_geometry()
         self._apply_target_window()
+        self._choice_blocked_sector = -1
         self._center = QPoint(global_pos)
         self._open = True
         self._hover = -1
@@ -540,6 +542,7 @@ class OverlayWindow(QWidget):
         self._choice_active = False
         self._choice_sector = -1
         self._choice_hover = ""
+        self._choice_blocked_sector = -1
         self._search_frames_hold = False
         self._release_pointer_capture()
         self._jarvis_start_cancel(time.perf_counter())
@@ -593,6 +596,7 @@ class OverlayWindow(QWidget):
         self._choice_active = False
         self._choice_sector = -1
         self._choice_hover = ""
+        self._choice_blocked_sector = -1
         self._search_frames_alpha = 0.0
         self._search_frames_hold = False
         self._open = False
@@ -959,7 +963,13 @@ class OverlayWindow(QWidget):
             self._frames_name = self._sector_name(hovered)
             self._frames_action = actions.sector_action(self._frames_name) or ""
         capture = hovered >= 0 and self._frames_action == actions.CAPTURE_REGION
+        if self._choice_blocked_sector >= 0 and hovered != self._choice_blocked_sector:
+            self._choice_blocked_sector = -1
         if capture:
+            if self._choice_blocked_sector == hovered:
+                # Right-click dismissed this submenu; keep the wheel but do
+                # not pop it up again until the cursor leaves the slice.
+                return 1.0 if (self._search_frames_hold or dwelling) else 0.0
             if self._choice_sector != hovered:
                 self._choice_sector = hovered
                 self._choice_since = now
@@ -1084,6 +1094,7 @@ class OverlayWindow(QWidget):
         if not self._choice_active:
             return False
         self._choice_active = False
+        self._choice_blocked_sector = self._choice_sector
         self._choice_sector = -1
         self._choice_hover = ""
         self._choice_since = 0.0
