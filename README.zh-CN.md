@@ -77,7 +77,7 @@ exe 未签名，Windows SmartScreen 可能要求确认。
 - 托盘菜单（设置、标记历史、配置目录、暂停/恢复、退出）、本地 JSONL 日志与可选的延迟
   测量模式；配置读取容错。
 - **DSH 插件** `plugin/lolping-intents`：把意图日志暴露为 `lolping_intents` 工具并跟踪
-  新记录，同时把 Enemy Missing 截图作为持久附件交给当前活动的 DSH 会话。插件 0.1.12
+  新记录，同时把 Enemy Missing 截图作为持久附件交给当前活动的 DSH 会话。插件 0.1.13
   在开启 **Allow agent tools** 后还可使用只读本地桥（`deepping_context` /
   `deepping_screenshot` / `deepping_reply`），回复以反向 ping 卡片显示。请用 **tarball**
   安装（目录 link 无法解析 DSH 自带包，会静默加载失败；见 `docs/10-dsh-plugin.md`）。

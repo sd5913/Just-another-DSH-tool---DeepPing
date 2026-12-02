@@ -507,3 +507,17 @@ For more details during development, check out the docs.
 - Install plugin 0.1.12 and restart DSH; the app zip is unchanged.
 
 - 12.2.2026
+
+# V0.5.10 hotfix: current session follows the last user message
+
+- Reading DSH's workspace.json removed the archived-session trap, but it was still
+  a local, implementation-specific heuristic. Plugin 0.1.13 subscribes to the
+  Host event gent/inbox/inserted, filters message.source.kind === user and
+  ignores DeepPing's own [DeepPing ping: messages; CURRENT SESSION now prefers
+  that session id before any recency fallback. This carries no device-specific
+  paths and does not depend on the workspace file. The archived filter remains as
+  a fallback for the recency path.
+- A full DSH restart is required after updating: HMR leaves old plugin instances
+  alive and each one would deliver the same intent again.
+
+- 12.2.2026

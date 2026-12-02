@@ -47,6 +47,17 @@ import {
 
 export const name = "lolping-intents";
 
+/** Session id of the last message the user sent (not a DeepPing ping). */
+let lastUserSessionId = "";
+
+/** Text of the first text block in a message, for filtering our own pings. */
+function firstText(message) {
+  const content = message?.content;
+  if (!Array.isArray(content)) return "";
+  const block = content.find((item) => item?.type === "text");
+  return typeof block?.text === "string" ? block.text : "";
+}
+
 /** Small file log the user (or the agent) can read without the Host console. */
 export function debugLog(message) {
   try {
@@ -206,13 +217,16 @@ async function followUpCapture(ctx, config, intent) {
     const preferredHit = preferred ? sessions?.store?.get?.(preferred) : undefined;
     const archived = readArchivedSessionIds();
     const recent = pickMostRecentSession(sessions?.store, archived);
-    // The plugin host env survives session switches; the visible chat is the
-    // one with the latest activity, so prefer recency over the stale env id.
+    const lastUserHit = lastUserSessionId
+      ? sessions?.store?.get?.(lastUserSessionId)
+      : undefined;
     debugLog(
-      `current-session preferred=${preferred ?? "none"} ` +
+      `current-session lastUser=${lastUserSessionId || "none"} ` +
+        `lastUserFound=${Boolean(lastUserHit)} ` +
         `preferredFound=${Boolean(preferredHit)} ` +
         `archived=${archived.size} recent=${recent?.id ?? "none"}`,
     );
+    if (lastUserHit && !archived.has(lastUserHit.id)) return lastUserHit;
     if (recent) return recent;
     if (preferredHit && !archived.has(preferredHit.id)) return preferredHit;
     return pickLatestSession(sessions?.store);
@@ -251,6 +265,33 @@ async function followUpCapture(ctx, config, intent) {
 
 export function apply(ctx, config = {}) {
   debugLog(`apply config=${JSON.stringify(config)}`);
+  if (typeof ctx.on === "function") {
+    ctx.on("agent/inbox/inserted", ({ agent, message } = {}) => {
+      try {
+        const sessionId = String(agent?.session?.id ?? agent?.id ?? "");
+        const kind = String(message?.source?.kind ?? "");
+        const text = firstText(message);
+        if (text.startsWith("[DeepPing ping:")) {
+          return;
+        }
+        if (kind === "user") {
+          lastUserSessionId = sessionId;
+          debugLog(`last-user-session=${sessionId || "?"} (event=inserted)`);
+        } else {
+          debugLog(
+            `inbox: kind=${kind || "?"} session=${sessionId || "?"} ` +
+              `lastUserSession=${lastUserSessionId || "none"}`,
+          );
+        }
+      } catch (error) {
+        debugLog(`inbox listener failed: ${error?.message ?? error}`);
+      }
+    });
+    debugLog("inbox listener installed");
+  } else {
+    debugLog("inbox listener unavailable: ctx.on missing");
+  }
+
   const path = intentsPath(config.intentsPath);
   debugLog(`intents path=${path}`);
 

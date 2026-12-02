@@ -100,7 +100,7 @@ may ask for confirmation.
   JSONL logs and an optional latency probe; tolerant configuration loading.
 - **DSH bundle** in `plugin/lolping-intents`: exposes the intent log as the
   `lolping_intents` tool, tails it, and hands Enemy Missing captures to the
-  active DSH session as durable image attachments. Plugin 0.1.12 can also use an
+  active DSH session as durable image attachments. Plugin 0.1.13 can also use an
   optional read-only local bridge (`deepping_context`, `deepping_screenshot`,
   `deepping_reply`) when **Allow agent tools** is on; replies appear as reverse
   ping cards. Install it from a **tarball** (a linked directory cannot resolve

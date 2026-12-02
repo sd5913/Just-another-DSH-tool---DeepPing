@@ -439,3 +439,13 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 需要安装插件 0.1.12 并重启 DSH；应用 zip 不变。
 
 - 12.2.2026
+
+# V0.5.10 热修复：当前会话跟随用户最后一条消息
+
+- 读 workspace.json 排除了归档会话，但仍是依赖本机实现文件的启发式。插件 0.1.13 改为
+  订阅 Host 事件 gent/inbox/inserted，过滤 message.source.kind === user，并忽略
+  DeepPing 自己的 [DeepPing ping: 消息；CURRENT SESSION 优先投递到该会话 id，再回退到
+  活跃度启发式。这不依赖设备路径，也不依赖 workspace 文件；归档过滤保留为回退路径。
+- 更新后必须完全重启 DSH：HMR 会保留旧插件实例，多个实例会重复投递同一条 intent。
+
+- 12.2.2026
