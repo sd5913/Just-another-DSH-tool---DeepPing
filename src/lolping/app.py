@@ -757,7 +757,7 @@ class PingApp:
             "screenshot": screenshot,
             "point": [int(point.x()), int(point.y())],
             "created": time.monotonic(),
-            "ttl": 30.0,
+            "ttl": 300.0,
         }
         with self._context_lock:
             self._latest_context = context

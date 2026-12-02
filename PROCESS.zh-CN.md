@@ -418,3 +418,15 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 测试覆盖"不重开"和"离开再回来"两条路径。
 
 - 12.2.2026
+
+# V0.5.10：更长的 context TTL 与按活跃度选择当前会话
+
+- agent 工具的 context 从 30 秒延长到 300 秒。模型一轮思考或工具调用可能超过 30 秒，
+  导致刚 ping 完调用 `deepping_screenshot` 就报 "no recent ping context"。
+- "当前会话"不再优先相信插件宿主环境里的 `DSH_SESSION_ID`：该值在切换会话后不会更新。
+  插件改为选择最近有活动的 live session（先 updatedAt，再 createdAt），让 ping 跟随用户
+  实际正在使用的聊天。
+- 桥在运行但 context 过期时，截图工具改为提示 "no recent ping context; ping once
+  first"，不再误报桥不可用。
+
+- 12.2.2026

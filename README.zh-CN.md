@@ -18,21 +18,21 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.9**
+- 版本：**0.5.10**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；DeepPing 不建立外部网络连接（搜索由默认浏览器完成；可选的
   agent 桥仅限回环地址）
-- 最新发布：**v0.5.9**（Windows 安装包 + GitHub Release）。
+- 最新发布：**v0.5.10**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.9** —— `lolping-0.5.9-win64.zip`，36.7 MB，SHA-256
-`cd34b07938255bad749d55ea38ca8975fb539f61c419b3154d2713f25b09c353`。
+**Windows v0.5.10** —— `lolping-0.5.10-win64.zip`，36.7 MB，SHA-256
+`4b98a70e5ae79af2164a108a6ba8276f0157dd26bf65194c61c4ada4e3c768f5`。
 解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
 exe 未签名，Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.9-win64.zip](release/lolping-0.5.9-win64.zip)
-- [GitHub Release v0.5.9](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.9)
+- [下载 lolping-0.5.10-win64.zip](release/lolping-0.5.10-win64.zip)
+- [GitHub Release v0.5.10](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.10)
 
 
 
@@ -77,7 +77,7 @@ exe 未签名，Windows SmartScreen 可能要求确认。
 - 托盘菜单（设置、标记历史、配置目录、暂停/恢复、退出）、本地 JSONL 日志与可选的延迟
   测量模式；配置读取容错。
 - **DSH 插件** `plugin/lolping-intents`：把意图日志暴露为 `lolping_intents` 工具并跟踪
-  新记录，同时把 Enemy Missing 截图作为持久附件交给当前活动的 DSH 会话。插件 0.1.9
+  新记录，同时把 Enemy Missing 截图作为持久附件交给当前活动的 DSH 会话。插件 0.1.11
   在开启 **Allow agent tools** 后还可使用只读本地桥（`deepping_context` /
   `deepping_screenshot` / `deepping_reply`），回复以反向 ping 卡片显示。请用 **tarball**
   安装（目录 link 无法解析 DSH 自带包，会静默加载失败；见 `docs/10-dsh-plugin.md`）。
@@ -188,7 +188,7 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.9 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.10 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 

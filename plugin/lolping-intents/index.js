@@ -32,6 +32,7 @@ import {
   intentsPath,
   newestSessionNotIn,
   pickLatestSession,
+  pickMostRecentSession,
   pollNew,
   readIntents,
   summary,
@@ -201,11 +202,15 @@ async function followUpCapture(ctx, config, intent) {
   const currentSession = () => {
     const sessions = ctx.get?.("sessions");
     const preferred = process.env.DSH_SESSION_ID;
-    if (preferred) {
-      const hit = sessions?.store?.get?.(preferred);
-      if (hit) return hit;
-    }
-    return pickLatestSession(sessions?.store);
+    const preferredHit = preferred ? sessions?.store?.get?.(preferred) : undefined;
+    const recent = pickMostRecentSession(sessions?.store);
+    // The plugin host env survives session switches; the visible chat is the
+    // one with the latest activity, so prefer recency over the stale env id.
+    debugLog(
+      `current-session preferred=${preferred ?? "none"} ` +
+        `preferredFound=${Boolean(preferredHit)} recent=${recent?.id ?? "none"}`,
+    );
+    return recent ?? preferredHit ?? pickLatestSession(sessions?.store);
   };
 
   if (!wantedNew) {
@@ -344,7 +349,10 @@ export function apply(ctx, config = {}) {
             const context = await bridgeContext();
             contextId = String(context?.contextId ?? "");
           } catch (error) {
-            throw new Error(`DeepPing bridge unavailable: ${error?.message ?? error}`);
+            throw new Error(
+              `DeepPing has no recent ping context (${error?.message ?? error}); ` +
+                "ping once first.",
+            );
           }
         }
         if (!contextId) {

@@ -483,3 +483,17 @@ For more details during development, check out the docs.
 - Tests cover the no-reopen path and the leave/re-enter path.
 
 - 12.2.2026
+
+# V0.5.10: longer context TTL and recency-based current session
+
+- The agent-tool context now lives for 300 s instead of 30 s. A model turn or a
+  tool call could take longer than 30 s, which made `deepping_screenshot` fail
+  with "no recent ping context" even right after a ping.
+- "Current session" no longer trusts the plugin host's `DSH_SESSION_ID` first:
+  that environment value survives session switches. The bundle now picks the
+  live session with the most recent activity (updatedAt, then createdAt), so a
+  ping follows the chat the user is actually using.
+- The screenshot tool now says "no recent ping context; ping once first" when the
+  bridge is up but the context expired, instead of calling the bridge unavailable.
+
+- 12.2.2026

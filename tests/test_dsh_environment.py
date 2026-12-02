@@ -31,7 +31,7 @@ class DshEnvironmentTests(unittest.TestCase):
             self.assertIn("older", env.status_text())
 
     def test_current_and_newer_plugin(self) -> None:
-        for version in ("0.1.10", "0.2.0"):
+        for version in ("0.1.11", "0.2.0"):
             with (
                 mock.patch.object(env, "dsh_present", return_value=True),
                 mock.patch.object(env, "plugin_version", return_value=version),

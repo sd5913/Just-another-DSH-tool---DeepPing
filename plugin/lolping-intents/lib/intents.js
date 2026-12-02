@@ -100,6 +100,26 @@ export function newestSessionAfter(store, sinceMs) {
   return best?.session;
 }
 
+/** Session recency for "current": updatedAt first, then createdAt. */
+export function sessionRecency(session) {
+  const header = session?.header ?? {};
+  const value = header.updatedAt ?? header.updated_at ?? header.createdAt;
+  if (typeof value === "number") return value;
+  const parsed = Date.parse(String(value ?? ""));
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+/** Most recently used live session (falls back to newest when no updatedAt). */
+export function pickMostRecentSession(store) {
+  if (!store || typeof store.values !== "function") return undefined;
+  let best;
+  for (const session of store.values()) {
+    const recency = sessionRecency(session);
+    if (!best || recency >= best.recency) best = { recency, session };
+  }
+  return best?.session;
+}
+
 /** Newest live session whose id was not in `seen` at start. */
 export function newestSessionNotIn(store, seen) {
   if (!store || typeof store.entries !== "function") return undefined;

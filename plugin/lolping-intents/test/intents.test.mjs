@@ -11,6 +11,7 @@ import {
   newestSessionAfter,
   newestSessionNotIn,
   pickLatestSession,
+  pickMostRecentSession,
   pollNew,
   readIntents,
   summary,
@@ -146,4 +147,12 @@ test("newestSessionNotIn finds only sessions absent from the snapshot", () => {
 test("enemyMissingPrompt prefers the prompt stored in the intent", () => {
   const prompt = enemyMissingPrompt({ ...SAMPLE, prompt: "Custom follow-up {label}" });
   assert.equal(prompt, "Custom follow-up {label}");
+});
+
+
+test("pickMostRecentSession prefers updatedAt over createdAt", () => {
+  const older = { id: "older", header: { createdAt: 1000, updatedAt: 5000 } };
+  const newerCreated = { id: "newer", header: { createdAt: 4000, updatedAt: 4500 } };
+  const store = new Map([["older", older], ["newer", newerCreated]]);
+  assert.equal(pickMostRecentSession(store).id, "older");
 });
