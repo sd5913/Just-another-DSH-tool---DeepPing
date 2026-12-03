@@ -1852,7 +1852,11 @@ class OverlayManager(QObject):
                 pass
 
     def hide_all(self) -> None:
-        """Hide every overlay window at once (used before a region capture)."""
+        """Hide every overlay window at once (used before a region capture).
+
+        Only overlay/auxiliary windows are hidden; the Settings dialog is a
+        separate top-level window and intentionally remains visible.
+        """
         for window in list(self._windows.values()):
             try:
                 window.hide()

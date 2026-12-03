@@ -550,3 +550,18 @@ For more details during development, check out the docs.
   zip + tgz + PowerShell scripts separately.
 
 - 12.3.2026
+
+# V0.5.12: Settings window is visible to its own capture
+
+- Screenshot avoidance used to hide the application's UI before capture, which
+  also removed the Settings dialog from the frame. The capture path now keeps
+  the modal Settings dialog visible; if the point is inside it, the dialog is
+  rendered with QWidget.grab() instead of relying on the desktop grab. The
+  overlay and auxiliary frames are still hidden.
+- The single-file installer now detects DSH by its data directory
+  (DSH_HOME or %USERPROFILE%\\.dsh) instead of hard-coded installation paths, so
+  custom installs such as a drive-root folder work. It also installs the bundle
+  directly into the profile's node_modules instead of running dsh plugin add;
+  a broken unrelated dependency in the profile can no longer block the install.
+
+- 12.3.2026

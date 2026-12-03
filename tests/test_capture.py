@@ -12,7 +12,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from PyQt5.QtCore import QPoint, QRect  # noqa: E402
 from PyQt5.QtGui import QColor, QImage, QPixmap  # noqa: E402
-from PyQt5.QtWidgets import QApplication  # noqa: E402
+from PyQt5.QtWidgets import QApplication, QWidget  # noqa: E402
 
 from lolping import assets, intent  # noqa: E402
 
@@ -90,3 +90,48 @@ class TestFrozenAssets(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class TestWidgetCapture(unittest.TestCase):
+    """The Settings dialog is rendered directly, not taken from the screen."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.app = QApplication.instance() or QApplication([])
+
+    def setUp(self) -> None:
+        self.root = Path(__file__).resolve().parent / ".tmp-widget-capture"
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.addCleanup(lambda: __import__("shutil").rmtree(self.root, True))
+        self.widget = QWidget()
+        self.widget.resize(400, 300)
+        self.widget.setStyleSheet("background: #c83c3c;")
+        self.widget.show()
+        self.addCleanup(self.widget.deleteLater)
+
+    def test_widget_crop_keeps_widget_content(self) -> None:
+        destination = self.root / "settings.png"
+        ok = intent.capture_widget_centered(
+            self.widget, QPoint(200, 150), 200, 100, destination
+        )
+        self.assertTrue(ok)
+        image = QImage(str(destination))
+        self.assertFalse(image.isNull())
+        self.assertEqual(image.width(), 200)
+        self.assertEqual(image.height(), 100)
+        self.assertEqual(image.pixelColor(100, 50).name(), "#c83c3c")
+
+    def test_widget_crop_pads_outside_the_widget_with_black(self) -> None:
+        destination = self.root / "edge.png"
+        ok = intent.capture_widget_centered(
+            self.widget, QPoint(0, 0), 200, 100, destination
+        )
+        self.assertTrue(ok)
+        image = QImage(str(destination))
+        self.assertEqual(image.pixelColor(0, 0).name(), "#000000")
+        self.assertEqual(image.pixelColor(199, 99).name(), "#c83c3c")
+
+    def test_full_widget_capture(self) -> None:
+        destination = self.root / "dialog.png"
+        self.assertTrue(intent.capture_widget(self.widget, destination))
+        image = QImage(str(destination))
+        self.assertEqual((image.width(), image.height()), (400, 300))

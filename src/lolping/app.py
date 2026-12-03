@@ -608,10 +608,33 @@ class PingApp:
         except Exception:  # pragma: no cover - input backend edge
             log.exception("auto-paste failed")
 
+    def _active_settings_dialog(self):
+        """The modal Settings dialog, when one is open."""
+        from PyQt5.QtWidgets import QApplication
+
+        modal = QApplication.activeModalWidget()
+        from .settings_dialog import SettingsDialog
+
+        if isinstance(modal, SettingsDialog):
+            return modal
+        return None
+
+    def _keep_settings_visible(self) -> None:
+        """Do not let an overlay transition hide the modal Settings dialog."""
+        settings = self._active_settings_dialog()
+        if settings is not None and not settings.isVisible():
+            settings.show()
+            settings.raise_()
+
     def _begin_dsh_capture(self) -> None:
         if not getattr(self, "_pending_dsh", None):
             return
+        # Only the overlay/auxiliary windows are hidden. The Settings dialog
+        # is a normal window and must stay visible (and be captured) when the
+        # user pings it.
+        self._keep_settings_visible()
         self._overlay.hide_all()
+        self._keep_settings_visible()
         QTimer.singleShot(150, self._capture_dsh_region)
 
     def _write_dsh_intent(
@@ -676,7 +699,16 @@ class PingApp:
         )
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         destination = intent.regions_dir() / f"region-{stamp}.png"
-        saved = intent.capture_centered(screen, point, width, height, destination)
+        settings = self._active_settings_dialog()
+        settings_local = settings.mapFromGlobal(point) if settings is not None else None
+        if settings is not None and settings.rect().contains(settings_local):
+            # Capture the Settings dialog directly: wrapping the overlay away
+            # must not remove the very window the user is pointing at.
+            saved = intent.capture_widget_centered(
+                settings, point, width, height, destination
+            )
+        else:
+            saved = intent.capture_centered(screen, point, width, height, destination)
         level = str(getattr(self._config, "dsh_window_context", "off"))
         window = window_context.capture(point, level)
         geometry = window_context.geometry(point)
@@ -691,9 +723,15 @@ class PingApp:
         context_kind = ""
         if saved and dual_mode != "off":
             if dual_mode == "always" or image_info.low_information(destination):
-                context_screenshot, context_kind = self._capture_dual_context(
-                    screen, point, destination, geometry, stamp
-                )
+                if settings is not None and settings.rect().contains(settings_local):
+                    context_path = intent.regions_dir() / f"context-{stamp}.png"
+                    if intent.capture_widget(settings, context_path):
+                        context_screenshot = str(context_path)
+                        context_kind = "dialog"
+                else:
+                    context_screenshot, context_kind = self._capture_dual_context(
+                        screen, point, destination, geometry, stamp
+                    )
         self._write_dsh_intent(
             name, point, actions.CAPTURE_REGION,
             region=region,

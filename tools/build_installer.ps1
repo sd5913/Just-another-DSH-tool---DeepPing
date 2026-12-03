@@ -19,7 +19,7 @@ Remove the staging directory before building.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.5.11",
+    [string]$Version = "0.5.12",
     [string]$PluginVersion = "0.1.14",
     [switch]$Clean
 )
@@ -60,6 +60,19 @@ if ($LASTEXITCODE -ne 0) { throw "tar.exe failed to extract $zip" }
 
 Copy-Item $tarball (Join-Path $stage "lolping-intents-$PluginVersion.tgz") -Force
 Copy-Item (Join-Path $repo "tools\install_dsh_plugin.ps1") (Join-Path $stage "install_dsh_plugin.ps1") -Force
+Copy-Item (Join-Path $repo "tools\install_offline_plugin.ps1") (Join-Path $stage "install_offline_plugin.ps1") -Force
+
+# Stage the unpacked bundle too: the installer copies these files straight into
+# the DSH profile, without invoking pnpm (a broken unrelated profile dependency
+# must not be able to block this plugin).
+$pluginStage = Join-Path $stage "plugin"
+if (Test-Path $pluginStage) { Remove-Item $pluginStage -Recurse -Force }
+$pluginTemp = Join-Path $stage "plugin-unpack"
+New-Item -ItemType Directory -Path $pluginTemp -Force | Out-Null
+& tar.exe -xzf $tarball -C $pluginTemp
+if ($LASTEXITCODE -ne 0) { throw "tar.exe failed to extract $tarball" }
+Move-Item (Join-Path $pluginTemp "package") $pluginStage
+Remove-Item $pluginTemp -Recurse -Force
 
 $exe = Join-Path $stage "lolping\lolping.exe"
 if (-not (Test-Path $exe)) { throw "staged app is missing lolping.exe" }

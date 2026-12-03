@@ -1,12 +1,12 @@
 ; DeepPing single-file installer.
 ;
-; Build with tools/build_installer.ps1, which stages the unpacked app and the
-; optional DSH plugin tarball next to this script. The installer is per-user
-; (no admin), creates Start Menu/optional desktop shortcuts, and can install the
-; DSH bundle when DeepSeek Harness is present.
+; Build with tools/build_installer.ps1, which stages the unpacked app, the
+; unpacked DSH bundle and the plugin tarball. The installer is per-user (no
+; admin), creates Start Menu shortcuts, and installs the optional DSH bundle
+; offline - no dsh CLI and no pnpm resolution.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.11"
+  #define MyAppVersion "0.5.12"
 #endif
 #ifndef MyPluginVersion
   #define MyPluginVersion "0.1.14"
@@ -51,8 +51,10 @@ Name: "dshplugin"; Description: "Install the optional DeepSeek Harness plugin"; 
 
 [Files]
 Source: "..\..\build\installer\stage\lolping\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\build\installer\stage\plugin\*"; DestDir: "{app}\plugin"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\build\installer\stage\lolping-intents-{#MyPluginVersion}.tgz"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\build\installer\stage\install_dsh_plugin.ps1"; DestDir: "{app}"; Flags: ignoreversion
+Source: "..\..\build\installer\stage\install_offline_plugin.ps1"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\LICENSE"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
@@ -64,50 +66,59 @@ Name: "{autodesktop}\DeepPing"; Filename: "{app}\{#MyAppExeName}"; Tasks: deskto
 Filename: "{app}\{#MyAppExeName}"; Description: "Launch DeepPing"; Flags: nowait postinstall skipifsilent
 
 [Code]
+function DshHome(): string;
 var
-  DshCliPath: string;
-
-function FindDshCli(): string;
-var
-  Candidate: string;
+  EnvHome: string;
 begin
-  Result := '';
-  Candidate := ExpandConstant('{localappdata}\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd');
-  if FileExists(Candidate) then
-  begin
-    Result := Candidate;
-    exit;
-  end;
-  Candidate := ExpandConstant('{localappdata}\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.exe');
-  if FileExists(Candidate) then
-  begin
-    Result := Candidate;
-    exit;
-  end;
-  Candidate := ExpandConstant('{pf}\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd');
-  if FileExists(Candidate) then
-    Result := Candidate;
+  EnvHome := GetEnv('DSH_HOME');
+  if EnvHome <> '' then
+    Result := EnvHome
+  else
+    Result := ExpandConstant('{userprofile}\.dsh');
 end;
 
-function PluginCacheDir(): string;
-var
-  Home: string;
+function HasProfileManifest(ProfileDir: string): Boolean;
 begin
-  Home := GetEnv('DSH_HOME');
-  if Home = '' then
-    Home := ExpandConstant('{userprofile}\.dsh');
-  Result := AddBackslash(Home) + 'plugin-packages';
+  Result := FileExists(AddBackslash(ProfileDir) + 'package.json');
+end;
+
+function DshProfileDir(): string;
+var
+  ProfilesDir: string;
+  Candidate: string;
+  FindRec: TFindRec;
+begin
+  Result := '';
+  ProfilesDir := AddBackslash(DshHome()) + 'profiles';
+  Candidate := AddBackslash(ProfilesDir) + 'desktop';
+  if HasProfileManifest(Candidate) then
+  begin
+    Result := Candidate;
+    exit;
+  end;
+  if FindFirst(AddBackslash(ProfilesDir) + '*', FindRec) then
+  begin
+    try
+      repeat
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then
+        begin
+          Candidate := AddBackslash(ProfilesDir) + FindRec.Name;
+          if HasProfileManifest(Candidate) then
+          begin
+            Result := Candidate;
+            exit;
+          end;
+        end;
+      until not FindNext(FindRec);
+    finally
+      FindClose(FindRec);
+    end;
+  end;
 end;
 
 function DshAvailable(): Boolean;
 begin
-  Result := DshCliPath <> '';
-end;
-
-function InitializeSetup(): Boolean;
-begin
-  DshCliPath := FindDshCli();
-  Result := True;
+  Result := DshProfileDir() <> '';
 end;
 
 procedure InstallDshPlugin();
@@ -115,12 +126,13 @@ var
   SourceTarball: string;
   CacheDir: string;
   Tarball: string;
+  Script: string;
   Parameters: string;
   ResultCode: Integer;
 begin
   if not WizardIsTaskSelected('dshplugin') then
     exit;
-  if DshCliPath = '' then
+  if DshProfileDir() = '' then
     exit;
 
   SourceTarball := ExpandConstant('{app}\lolping-intents-{#MyPluginVersion}.tgz');
@@ -132,21 +144,24 @@ begin
 
   // Keep the tarball outside the app folder: the DSH profile stores a file:
   // dependency to it, so it must survive an app uninstall.
-  CacheDir := PluginCacheDir();
+  CacheDir := AddBackslash(DshHome()) + 'plugin-packages';
   ForceDirectories(CacheDir);
   Tarball := AddBackslash(CacheDir) + 'lolping-intents-{#MyPluginVersion}.tgz';
   if not CopyFile(SourceTarball, Tarball, False) then
     Tarball := SourceTarball;
 
-  Parameters := Format('/c ""%s" plugin --profile desktop add "%s""', [DshCliPath, Tarball]);
-  if (not Exec(ExpandConstant('{cmd}'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ResultCode))
+  Script := ExpandConstant('{app}\install_offline_plugin.ps1');
+  Parameters := '-NoProfile -ExecutionPolicy Bypass -File "' + Script +
+    '" -BundleDir "' + ExpandConstant('{app}\plugin') +
+    '" -Tarball "' + Tarball + '" -Force';
+  if (not Exec(ExpandConstant('{sys}\WindowsPowerShell\v1.0\powershell.exe'), Parameters, '', SW_HIDE, ewWaitUntilTerminated, ResultCode))
      or (ResultCode <> 0) then
   begin
     SuppressibleMsgBox(
       'DeepPing is installed, but the DSH plugin could not be installed automatically.' + #13#10 +
-      'You can install it later with:' + #13#10 + #13#10 +
-      '"' + DshCliPath + '" plugin --profile desktop add "' + Tarball + '"' + #13#10 + #13#10 +
-      'or run install_dsh_plugin.ps1 from the DeepPing folder after closing DSH.',
+      'Close DeepSeek Harness completely and run:' + #13#10 + #13#10 +
+      '"' + Script + '"' + #13#10 + #13#10 +
+      'or use install_dsh_plugin.ps1 from the DeepPing folder.',
       mbInformation, MB_OK, MB_OK);
   end
   else
@@ -157,7 +172,6 @@ begin
       mbInformation, MB_OK, MB_OK);
   end;
 end;
-
 
 procedure CurStepChanged(CurStep: TSetupStep);
 begin

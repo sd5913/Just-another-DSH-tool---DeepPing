@@ -471,3 +471,14 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - Release 页面只发布这一份文件；用户不再需要分别下载 zip、tgz 和 PowerShell 脚本。
 
 - 12.3.2026
+
+# V0.5.12：Settings 窗口可被自己正确截图
+
+- 截图回避以前会隐藏应用 UI，连 Settings 对话框也一起从画面里消失。现在捕获路径会
+  保持模态 Settings 可见；如果 ping 点落在其中，直接用 QWidget.grab() 渲染该对话框，
+  而不是依赖桌面抓屏。overlay 与辅助框仍会被隐藏。
+- 单文件安装器不再写死 DSH 安装路径，而是按数据目录（DSH_HOME 或
+  %USERPROFILE%\\.dsh）判断；即使 DSH 装在自定义盘符目录也能识别。插件改为直接复制到
+  profile 的 node_modules，不再执行 dsh plugin add；profile 里无关的坏依赖不会再阻塞安装。
+
+- 12.3.2026

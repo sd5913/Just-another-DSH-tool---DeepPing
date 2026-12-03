@@ -102,6 +102,69 @@ def capture_rect(screen, rect: tuple[int, int, int, int], destination: Path) -> 
     return pixmap.save(str(destination), "PNG")
 
 
+def capture_widget_centered(
+    widget, point, width: int, height: int, destination: Path
+) -> bool:
+    """Grab a widget-rendered crop during a modal Settings dialog.
+
+    Qt's screen grab can omit a dialog that was hidden when the overlay took
+    focus; rendering the dialog directly keeps its contents in the evidence.
+    """
+    from PyQt5.QtCore import QRectF, Qt
+    from PyQt5.QtGui import QImage, QPainter
+
+    if widget is None or width <= 0 or height <= 0:
+        return False
+    try:
+        local = widget.mapFromGlobal(point)
+        shot = widget.grab()
+    except (RuntimeError, TypeError):  # pragma: no cover - widget closed
+        return False
+    if shot.isNull():
+        return False
+    source = shot.toImage()
+    dpr = max(1.0, float(source.devicePixelRatio() or widget.devicePixelRatioF() or 1.0))
+    canvas_w = max(1, int(round(width * dpr)))
+    canvas_h = max(1, int(round(height * dpr)))
+    canvas = QImage(canvas_w, canvas_h, QImage.Format_ARGB32_Premultiplied)
+    canvas.fill(Qt.black)
+    sx = (local.x() - width / 2.0) * dpr
+    sy = (local.y() - height / 2.0) * dpr
+    src_x0 = max(0.0, sx)
+    src_y0 = max(0.0, sy)
+    src_x1 = min(float(source.width()), sx + canvas_w)
+    src_y1 = min(float(source.height()), sy + canvas_h)
+    if src_x1 > src_x0 and src_y1 > src_y0:
+        painter = QPainter(canvas)
+        try:
+            painter.drawImage(
+                QRectF(src_x0 - sx, src_y0 - sy, src_x1 - src_x0, src_y1 - src_y0),
+                source,
+                QRectF(src_x0, src_y0, src_x1 - src_x0, src_y1 - src_y0),
+            )
+        finally:
+            painter.end()
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return bool(canvas.save(str(destination), "PNG"))
+
+
+def capture_widget(widget, destination: Path, maximum: int = 1280) -> bool:
+    """Save a full widget render, downscaling it to ``maximum`` if needed."""
+    if widget is None:
+        return False
+    try:
+        shot = widget.grab()
+    except (RuntimeError, TypeError):  # pragma: no cover - widget closed
+        return False
+    if shot.isNull():
+        return False
+    image = shot.toImage()
+    if max(image.width(), image.height()) > maximum:
+        image = image.scaled(maximum, maximum, 1, 1)
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return bool(image.save(str(destination), "PNG"))
+
+
 def capture_centered(
     screen, point, width: int, height: int, destination: Path
 ) -> bool:
