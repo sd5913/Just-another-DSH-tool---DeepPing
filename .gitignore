@@ -34,3 +34,6 @@ assets/icons/*.jpg
 !release/lolping-0.5.11-win64.zip
 !release/lolping-0.5.11-win64.zip.sha256
 !release/lolping-intents-0.1.14.tgz
+build/installer/
+!release/DeepPing-Setup-0.5.11.exe
+!release/DeepPing-Setup-0.5.11.exe.sha256

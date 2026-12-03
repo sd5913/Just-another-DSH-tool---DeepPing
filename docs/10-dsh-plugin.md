@@ -214,3 +214,11 @@ icon, `node --check` when Node is available).
   (decide 320×180).
 - Multi-user collaboration remains future work; the file bridge is
   single-machine by design.
+
+## Install through DeepPing-Setup
+
+`DeepPing-Setup-<version>.exe` contains the app and this plugin tarball. On a
+machine with DeepSeek Harness it installs the bundle automatically and copies
+the tarball to `%USERPROFILE%\.dsh\plugin-packages` so the profile dependency
+survives an app uninstall. Restart DSH afterwards. The manual tarball +
+`install_dsh_plugin.ps1` route remains for advanced/portable setups.

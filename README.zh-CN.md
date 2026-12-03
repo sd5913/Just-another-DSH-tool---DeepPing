@@ -26,12 +26,14 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 - 最新发布：**v0.5.11**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.11** —— `lolping-0.5.11-win64.zip`，36.7 MB，SHA-256
-`cde81e62f4af0aae1d9b6be12430d2581db975fdd1e1b7e7b9b2951194b5d470`。
-解压到一个空文件夹后运行 `lolping\lolping.exe`，`_internal` 文件夹必须与它同级。
-exe 未签名，Windows SmartScreen 可能要求确认。
+**Windows v0.5.11** —— `DeepPing-Setup-0.5.11.exe`，26.7 MB，SHA-256
+`eab4f00758d444c0c516716d4df8ecca7c54ac94beb54fa600bb5700be435d9e`。
+运行安装器即可：按当前用户安装（无需管理员权限），默认装到
+`%LOCALAPPDATA%\Programs\DeepPing`，并创建开始菜单快捷方式。如果检测到
+DeepSeek Harness，可选 DSH 插件已内嵌在同一文件中并自动安装。exe 未签名，
+Windows SmartScreen 可能要求确认。
 
-- [下载 lolping-0.5.11-win64.zip](release/lolping-0.5.11-win64.zip)
+- [下载 DeepPing-Setup-0.5.11.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.11/DeepPing-Setup-0.5.11.exe)
 - [GitHub Release v0.5.11](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.11)
 
 

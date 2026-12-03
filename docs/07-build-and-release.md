@@ -470,3 +470,12 @@ Compress-Archive -Path dist\lolping -DestinationPath release\lolping-0.3.4-win64
 The script is still the reference implementation: it also checks the
 interpreter architecture, copies the optional LICENSE, writes the checksum and
 cleans stale output.
+
+## Single-file installer
+
+`tools/build_installer.ps1` stages the release zip, embeds the optional DSH
+plugin tarball, and compiles `release/DeepPing-Setup-<version>.exe` with Inno
+Setup 6. The installer is per-user, creates Start Menu shortcuts, and installs
+the plugin into the DSH profile from `%USERPROFILE%\.dsh\plugin-packages` when
+DeepSeek Harness is present. Publish the setup exe (and optionally its SHA-256)
+instead of asking users to download the zip, tarball and scripts separately.

@@ -536,3 +536,17 @@ For more details during development, check out the docs.
   outline.
 
 - 12.2.2026
+
+# V0.5.11 distribution: single-file installer
+
+- Added `tools/installer/DeepPing.iss` and `tools/build_installer.ps1`. The
+  result is one per-user `DeepPing-Setup-<version>.exe` containing the app, the
+  optional DSH plugin tarball, the plugin installer and the license.
+- The installer creates Start Menu shortcuts, detects DeepSeek Harness, installs
+  the bundle into the `desktop` profile, and caches the tarball under
+  `%USERPROFILE%\.dsh\plugin-packages` so the profile dependency does not break
+  when the app is uninstalled. It leaves `%APPDATA%\lolping-desktop` alone.
+- Release pages should publish this one file; users no longer need to download
+  zip + tgz + PowerShell scripts separately.
+
+- 12.3.2026

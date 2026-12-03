@@ -33,13 +33,15 @@ contains no Riot Games assets and no binary media files.
 - Latest release: **v0.5.11** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.11** - `lolping-0.5.11-win64.zip`, 36.7 MB, SHA-256
-`cde81e62f4af0aae1d9b6be12430d2581db975fdd1e1b7e7b9b2951194b5d470`.
-Unzip it into an empty folder and run `lolping\lolping.exe`; the `_internal`
-folder must stay next to it. The executable is unsigned, so Windows SmartScreen
-may ask for confirmation.
+**Windows v0.5.11** - `DeepPing-Setup-0.5.11.exe`, 26.7 MB, SHA-256
+`eab4f00758d444c0c516716d4df8ecca7c54ac94beb54fa600bb5700be435d9e`.
+Run the installer; it is per-user (no administrator rights), installs to
+`%LOCALAPPDATA%\Programs\DeepPing`, and creates Start Menu shortcuts. If
+DeepSeek Harness is installed, the optional DSH plugin is bundled and installed
+from the same file automatically. The executable is unsigned, so Windows
+SmartScreen may ask for confirmation.
 
-- [Download lolping-0.5.11-win64.zip](release/lolping-0.5.11-win64.zip)
+- [Download DeepPing-Setup-0.5.11.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.11/DeepPing-Setup-0.5.11.exe)
 - [GitHub Release v0.5.11](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.11)
 
 

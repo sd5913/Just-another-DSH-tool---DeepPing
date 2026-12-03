@@ -460,3 +460,14 @@ Alt + 左键按住又松开、但不拖动：位于死区内，不会触发任�
 - 轮盘辅助框在目标窗口轮廓旁显示 `DUAL VIEW: AUTO/ALWAYS`。
 
 - 12.2.2026
+
+# V0.5.11 分发：单文件安装器
+
+- 新增 `tools/installer/DeepPing.iss` 与 `tools/build_installer.ps1`，生成一个按用户安装的
+  `DeepPing-Setup-<version>.exe`，内含应用、可选 DSH 插件 tarball、插件安装脚本与许可证。
+- 安装器创建开始菜单快捷方式，检测 DeepSeek Harness 后把 bundle 装到 `desktop` profile，
+  并把 tarball 缓存到 `%USERPROFILE%\.dsh\plugin-packages`，这样卸载应用不会破坏 profile
+  依赖。不会改动 `%APPDATA%\lolping-desktop`。
+- Release 页面只发布这一份文件；用户不再需要分别下载 zip、tgz 和 PowerShell 脚本。
+
+- 12.3.2026
