@@ -578,3 +578,15 @@ For more details during development, check out the docs.
 - The selector is hidden before the grab, so it never appears in the evidence.
 
 - 12.4.2026
+
+# V0.5.14: remove the desktop frosted-glass backdrop
+
+- The wheel no longer grabs and blurs the desktop behind it. The Jarvis plate
+  now uses the dark radial backdrop and its baked contour/isotherm textures
+  only, so rendering no longer depends on a second screen capture (the source
+  of the remaining device-specific artifacts).
+- The settings preview no longer grabs the desktop for its background either.
+- Renderer, overlay and preview code paths for the procedural frost fallback
+  were removed with the capture path.
+
+- 12.4.2026

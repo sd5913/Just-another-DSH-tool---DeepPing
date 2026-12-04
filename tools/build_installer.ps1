@@ -19,7 +19,7 @@ Remove the staging directory before building.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.5.13",
+    [string]$Version = "0.5.14",
     [string]$PluginVersion = "0.1.14",
     [switch]$Clean
 )

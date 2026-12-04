@@ -209,7 +209,6 @@ class JarvisRenderer:
         *,
         ease: float = 1.0,
         backdrop: float = 0.5,
-        frost: QPixmap | None = None,
         windows: tuple[tuple[float, float], tuple[float, float], tuple[float, float]] | None = None,
         data_shift: float | None = None,
         opacity: float = 1.0,
@@ -251,31 +250,6 @@ class JarvisRenderer:
                     plate_radius,
                     plate_radius,
                 )
-            if frost is not None:
-                # Blurred desktop under the black glass: drawn 1:1 with the
-                # screen so the background content keeps its real position and
-                # scale. Only the plate radius (the extent) follows the wheel.
-                dpr = float(frost.devicePixelRatio() or 1.0)
-                logical = frost.width() / dpr
-                half = logical / 2.0
-                clip = QPainterPath()
-                clip.addEllipse(QPointF(cx, cy),
-                                radius * _OUTER[1], radius * _OUTER[1])
-                painter.save()
-                try:
-                    painter.setClipPath(clip)
-                    base_opacity = painter.opacity()
-                    painter.setOpacity(max(0.0, min(1.0, base_opacity * ease)))
-                    # Point overload: drawPixmap honours the pixmap DPR and
-                    # paints its logical size, whereas a source rectangle is
-                    # read in device pixels and showed only the top-left
-                    # quarter on a 150-200 % display.
-                    painter.drawPixmap(QPointF(cx - half, cy - half), frost)
-                finally:
-                    painter.restore()
-            else:
-                # Fallback: procedural frost texture on top of the plate.
-                self._draw_frost(painter, cx, cy, radius, ease, backdrop)
             self._draw_tracks(painter, cx, cy, radius, middle_win, ease)
             self._draw_texture(painter, "contours", cx, cy, radius, inner_win, ease, shift)
             self._draw_texture(painter, "isotherms", cx, cy, radius, outer_win, ease, shift)
@@ -315,33 +289,6 @@ class JarvisRenderer:
         path.closeSubpath()
         return path
 
-    def _draw_frost(
-        self, painter: QPainter, cx: float, cy: float, radius: float,
-        ease: float, backdrop: float,
-    ) -> None:
-        """Milky grain over the dark plate so it reads as frosted glass."""
-        if backdrop <= 0.0:
-            return
-        pixmap = self._texture_pixmap("frost", radius)
-        if pixmap is None:
-            return
-        side = pixmap.width()
-        rect = QRectF(cx - side / 2.0, cy - side / 2.0, side, side)
-        clip = QPainterPath()
-        # Only the solid part of the plate is frosted; the feathered rim stays
-        # a clean radial fade.
-        clip.addEllipse(QPointF(cx, cy), radius * _MIDDLE[0], radius * _MIDDLE[0])
-        painter.save()
-        try:
-            base_opacity = painter.opacity()
-            painter.setClipPath(clip)
-            painter.setOpacity(
-                max(0.0, min(1.0, base_opacity * ease))
-                * max(0.0, min(1.0, backdrop)) * 0.80
-            )
-            painter.drawPixmap(rect, pixmap, QRectF(pixmap.rect()))
-        finally:
-            painter.restore()
 
     def _draw_tracks(
         self, painter: QPainter, cx: float, cy: float, radius: float,

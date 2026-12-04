@@ -174,7 +174,6 @@ class OverlayWindow(QWidget):
         self._max_distance = 0.0  # furthest the pointer travelled this gesture
         self._jarvis = JarvisRenderer()
         self._jarvis.warm_labels(float(config.wheel_radius))
-        self._jarvis_frost: QPixmap | None = None
         self._jarvis_rot = [geo.PHASE_INNER, geo.PHASE_MIDDLE, geo.PHASE_OUTER]
         self._jarvis_shift = 0.0
         self._jarvis_last = time.perf_counter()
@@ -291,7 +290,6 @@ class OverlayWindow(QWidget):
         if self._open:
             self._hover = self._hovered_sector()
             self.update()
-        self._jarvis_frost = None
 
     def set_target_window(self, info: dict[str, object] | None) -> None:
         """Remember the window under the cursor (read before the overlay opened)."""
@@ -330,7 +328,6 @@ class OverlayWindow(QWidget):
         self._opened_at = self._last_tick  # drives the 0.13 s open animation
         self._max_distance = 0.0
         self._jarvis.reset()
-        self._jarvis_frost = None
         # Rotation is intentionally *not* reset: the rings keep turning in real
         # time between gestures, so releasing or cancelling never snaps them
         # back to the initial phase.
@@ -358,10 +355,6 @@ class OverlayWindow(QWidget):
         self._choice_since = 0.0
         self._choice_hover = ""
         self.last_session_choice = ""
-        if str(self._config.theme).lower() == "jarvis":
-            # Capture before show(): the overlay is still hidden, so the grab is
-            # the desktop that the glass will sit on.
-            self._jarvis_frost = self._capture_frost()
 
         # Take the capture before painting. Every millisecond between the press
         # and the capture is a millisecond in which the application underneath
@@ -377,71 +370,6 @@ class OverlayWindow(QWidget):
         if not self._timer.isActive():
             self._timer.start()
 
-    def _capture_frost(self) -> "QPixmap | None":
-        """Blurred desktop under the wheel, feathered like the plate.
-
-        Returns ``None`` when the grab fails (offscreen platform, locked
-        desktop, wheel partly off screen); the renderer then falls back to the
-        procedural frost texture.
-        """
-        screen = self._screen
-        if screen is None:
-            return None
-        geometry = screen.geometry()
-        dpr = float(screen.devicePixelRatio() or 1.0)
-        # Screen-local position of the wheel centre (window may not start at 0,0
-        # during previews or on secondary monitors).
-        local_x = self._center.x() - geometry.x()
-        local_y = self._center.y() - geometry.y()
-        radius = max(20.0, float(self._config.wheel_radius)) * 2.88 * 1.02
-        side_logical = max(16, int(round(radius * 2.0)))
-        left = int(round(local_x - side_logical / 2.0))
-        top = int(round(local_y - side_logical / 2.0))
-        try:
-            # Grab the plate region at native resolution: the blurred desktop
-            # must stay anchored to its real position, so it may never be
-            # stretched or magnified when the wheel size changes.
-            shot = screen.grabWindow(0, left, top, side_logical, side_logical)
-        except (RuntimeError, TypeError):
-            return None
-        if shot.isNull():
-            return None
-        side = max(16, int(round(side_logical * dpr)))
-        canvas = shot.toImage()
-        if canvas.width() != side or canvas.height() != side:
-            canvas = canvas.scaled(side, side, Qt.IgnoreAspectRatio,
-                                   Qt.SmoothTransformation)
-        small = canvas.scaled(
-            max(8, side // 14), max(8, side // 14),
-            Qt.IgnoreAspectRatio, Qt.SmoothTransformation,
-        )
-        blurred = small.scaled(
-            side, side, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
-        )
-        # radial feather, aligned with the plate: opaque to 1.78 R, fade to 2.88 R
-        mask = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
-        mask.fill(Qt.transparent)
-        mask_painter = QPainter(mask)
-        try:
-            gradient = QRadialGradient(QPointF(side / 2.0, side / 2.0), side / 2.0)
-            gradient.setColorAt(0.0, QColor(0, 0, 0, 255))
-            gradient.setColorAt(1.78 / 2.88, QColor(0, 0, 0, 255))
-            gradient.setColorAt(1.0, QColor(0, 0, 0, 0))
-            mask_painter.fillRect(0, 0, side, side, gradient)
-        finally:
-            mask_painter.end()
-        composited = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
-        composited.fill(Qt.transparent)
-        comp = QPainter(composited)
-        try:
-            comp.drawImage(0, 0, blurred)
-            comp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
-            comp.drawImage(0, 0, mask)
-        finally:
-            comp.end()
-        result = QPixmap.fromImage(composited)
-        result.setDevicePixelRatio(dpr)
-        return result
 
     def warm_up(self) -> None:
         """Pay the first-gesture costs now, invisibly.
@@ -1246,8 +1174,7 @@ class OverlayWindow(QWidget):
             elapsed=now - self._jarvis_born,
             ease=ease,
             backdrop=max(0.0, min(1.0, float(self._config.jarvis_backdrop) / 100.0)),
-            frost=self._jarvis_frost,
-            windows=windows,
+                       windows=windows,
             data_shift=self._jarvis_shift,
             opacity=opacity,
             telemetry=telemetry,
@@ -1738,66 +1665,6 @@ class OverlayManager(QObject):
                 log.debug("cannot connect to QGuiApplication screen signals", exc_info=True)
 
     # ------------------------------------------------------------------ public
-    def _capture_frost(self) -> "QPixmap | None":
-        """Blurred desktop under the wheel, feathered like the plate.
-
-        Returns ``None`` when the grab fails (offscreen platform, locked
-        desktop, wheel partly off screen); the renderer then falls back to the
-        procedural frost texture.
-        """
-        screen = self._screen
-        if screen is None:
-            return None
-        try:
-            shot = screen.grabWindow(0)
-        except (RuntimeError, TypeError):
-            return None
-        if shot.isNull():
-            return None
-        dpr = float(shot.devicePixelRatio() or 1.0)
-        local = self.mapFromGlobal(self._center)
-        radius = max(20.0, float(self._config.wheel_radius)) * 2.88 * 1.02
-        side = max(16, int(round(radius * 2.0 * dpr)))
-        left = int(round(local.x() * dpr - side / 2.0))
-        top = int(round(local.y() * dpr - side / 2.0))
-        canvas = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
-        canvas.fill(QColor(0, 0, 0))
-        painter = QPainter(canvas)
-        try:
-            painter.drawPixmap(-left, -top, shot)
-        finally:
-            painter.end()
-        small = canvas.scaled(
-            max(8, side // 14), max(8, side // 14),
-            Qt.IgnoreAspectRatio, Qt.SmoothTransformation,
-        )
-        blurred = small.scaled(
-            side, side, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
-        )
-        # radial feather, aligned with the plate: opaque to 1.78 R, fade to 2.88 R
-        mask = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
-        mask.fill(Qt.transparent)
-        mask_painter = QPainter(mask)
-        try:
-            gradient = QRadialGradient(QPointF(side / 2.0, side / 2.0), side / 2.0)
-            gradient.setColorAt(0.0, QColor(0, 0, 0, 255))
-            gradient.setColorAt(1.78 / 2.88, QColor(0, 0, 0, 255))
-            gradient.setColorAt(1.0, QColor(0, 0, 0, 0))
-            mask_painter.fillRect(0, 0, side, side, gradient)
-        finally:
-            mask_painter.end()
-        composited = QImage(side, side, QImage.Format_ARGB32_Premultiplied)
-        composited.fill(Qt.transparent)
-        comp = QPainter(composited)
-        try:
-            comp.drawImage(0, 0, blurred)
-            comp.setCompositionMode(QPainter.CompositionMode_DestinationIn)
-            comp.drawImage(0, 0, mask)
-        finally:
-            comp.end()
-        result = QPixmap.fromImage(composited)
-        result.setDevicePixelRatio(dpr)
-        return result
 
     def warm_up(self) -> None:
         """Create and pre-paint one window per screen.

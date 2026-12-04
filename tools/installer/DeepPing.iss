@@ -6,7 +6,7 @@
 ; offline - no dsh CLI and no pnpm resolution.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.13"
+  #define MyAppVersion "0.5.14"
 #endif
 #ifndef MyPluginVersion
   #define MyPluginVersion "0.1.14"

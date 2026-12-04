@@ -385,14 +385,6 @@ class TestJarvisTheme(unittest.TestCase):
         )
         self.assertGreater(alpha_sum, 0, "the jarvis bands painted nothing")
 
-    def test_offscreen_platform_falls_back_to_procedural_frost(self) -> None:
-        self.window.setGeometry(0, 0, 800, 600)
-        self.window._center = QPoint(400, 300)
-        frost = self.window._capture_frost()
-        # The offscreen plugin may or may not provide a grab; either way it must
-        # not raise and the renderer must cope with both outcomes.
-        self.assertTrue(frost is None or frost.width() > 0)
-
     def test_missing_textures_degrade_gracefully(self) -> None:
         saved = dict(assets._JARVIS_CACHE)
         try:

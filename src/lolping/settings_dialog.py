@@ -149,34 +149,8 @@ class WheelPreview(QWidget):
             self.update()
 
     def _refresh_background(self) -> None:
-        if self._paused:
-            return
-        self._background = self._grab_background()
         self.update()
 
-    def _grab_background(self) -> QPixmap | None:
-        screen = self._screen()
-        if screen is None:
-            return None
-        centre = self.mapToGlobal(self.rect().center())
-        side = self.SIZE
-        area = screen.geometry()
-        x = max(area.x(), min(centre.x() - side // 2, area.x() + area.width() - side))
-        y = max(area.y(), min(centre.y() - side // 2, area.y() + area.height() - side))
-        try:
-            grabbed = screen.grabWindow(0, x, y, side, side)
-        except (RuntimeError, TypeError):
-            return None
-        if grabbed.isNull():
-            return None
-        blurred = grabbed.scaled(40, 40, Qt.IgnoreAspectRatio, Qt.SmoothTransformation)
-        result = blurred.scaled(
-            self.SIZE, self.SIZE, Qt.IgnoreAspectRatio, Qt.SmoothTransformation
-        )
-        # grabWindow returns a device-pixel pixmap on a scaled display; without
-        # resetting the DPR it is drawn at 1/DPR of the box (a top-left quarter).
-        result.setDevicePixelRatio(1.0)
-        return result
 
     def _current_step(self) -> tuple[str, float, float]:
         name, duration = self._STEPS[self._state_index]
@@ -221,10 +195,6 @@ class WheelPreview(QWidget):
         try:
             painter.setRenderHint(QPainter.Antialiasing, True)
             painter.fillRect(self.rect(), QColor(9, 10, 12))
-            if self._background is None:
-                self._background = self._grab_background()
-            if self._background is not None:
-                painter.drawPixmap(0, 0, self._background)
             if self._preview_config is None:
                 preview_radius = 86
                 scale = preview_radius / max(20.0, float(self._config.wheel_radius))

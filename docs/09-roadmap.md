@@ -144,3 +144,4 @@ line: it consumes intents, not the game.
 | v0.5.11 Dual View: optional window/screen context image | v0.5.11 |
 | v0.5.12 Settings-aware capture and offline DSH plugin install | v0.5.12 |
 | v0.5.13 Optional drag-to-select capture area | v0.5.13 |
+| v0.5.14 Remove the desktop frosted-glass backdrop | v0.5.14 |
