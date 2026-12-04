@@ -46,6 +46,33 @@ SmartScreen may ask for confirmation.
 
 
 
+## Demos
+
+Three synthetic GIFs (no real desktop, account or chat content):
+
+### Ping to DSH
+
+Alt + left click on **Enemy Missing**, adjust the frozen capture area, confirm,
+and the current DSH session receives the image and window context.
+
+![Ping to DSH](docs/demos/ping-to-dsh-v2.gif)
+
+### Agent tools
+
+The optional bridge exposes `deepping_context`, `deepping_screenshot` and
+`deepping_reply`; replies appear as a short reverse-ping card.
+
+![Agent tools](docs/demos/agent-tools.gif)
+
+### Bilingual UI
+
+English is the default. Switch with the tray menu item or
+Settings -> System -> Language.
+
+![Bilingual UI](docs/demos/bilingual.gif)
+
+
+
 ## Features
 
 - **Jarvis data-instrument theme** (the only skin in v0.4.0): three rotating

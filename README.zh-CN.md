@@ -38,6 +38,32 @@ Windows SmartScreen 可能要求确认。
 
 
 
+## 演示
+
+三个合成 GIF，不包含真实桌面、账号或聊天内容：
+
+### Ping 到 DSH
+
+Alt + 左键选择 **Enemy Missing**，调整冻结画面上的截图区域并确认，当前 DSH
+会话会收到图片和窗口上下文。
+
+![Ping 到 DSH](docs/demos/ping-to-dsh-v2.gif)
+
+### Agent 工具
+
+可选本地桥提供 `deepping_context`、`deepping_screenshot`、`deepping_reply`；
+回复会以短小的反向 ping 卡片显示。
+
+![Agent 工具](docs/demos/agent-tools.gif)
+
+### 中英文切换
+
+默认英文。可通过托盘菜单或 Settings -> System -> Language 切换。
+
+![中英文切换](docs/demos/bilingual.gif)
+
+
+
 ## 功能
 
 - **Jarvis 数据仪表主题**（v0.4.0 唯一外观）：三条旋转的观测窗口覆盖烘焙的香港等高线、
