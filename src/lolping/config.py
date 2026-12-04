@@ -138,6 +138,9 @@ class Config:
     #: Screenshot size (logical px) shared by both injected capture actions.
     capture_width: int = 640
     capture_height: int = 360
+    #: Show a drag-to-select area after committing these slices.
+    pick_capture_area_enemy: bool = False
+    pick_capture_area_search: bool = False
     #: Night mode for the settings window.
     settings_night_mode: bool = False
 
@@ -243,6 +246,12 @@ class Config:
         )
         config.capture_height = int(
             _number(data.get("capture_height"), 90, 1080, config.capture_height)
+        )
+        config.pick_capture_area_enemy = _flag(
+            data.get("pick_capture_area_enemy"), config.pick_capture_area_enemy
+        )
+        config.pick_capture_area_search = _flag(
+            data.get("pick_capture_area_search"), config.pick_capture_area_search
         )
         config.settings_night_mode = _flag(
             data.get("settings_night_mode"), config.settings_night_mode

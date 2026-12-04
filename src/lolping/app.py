@@ -29,7 +29,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from PyQt5.QtCore import QEvent, QObject, QPoint, QTimer, Qt, QUrl
+from PyQt5.QtCore import QEvent, QObject, QPoint, QRect, QTimer, Qt, QUrl
 from PyQt5.QtGui import QDesktopServices, QGuiApplication
 from PyQt5.QtGui import QColor, QCursor, QIcon, QImage, QPainter, QPen, QPixmap
 from PyQt5.QtWidgets import (
@@ -62,6 +62,7 @@ from .hotkeys import format_hotkey
 from .input_hook import InputBridge, InputHook
 from .logging_setup import install_excepthook, setup_logging
 from .mouse_guard import MouseGuard
+from .capture_selector import CaptureAreaSelector
 from .overlay import OverlayManager
 from .settings_dialog import SettingsDialog
 from .single_instance import SingleInstance
@@ -169,6 +170,7 @@ class PingApp:
 
         self._paused = False
         self._settings_open = False
+        self._capture_selector = None
         self._t_down = 0.0
         self._frame_ms: float | None = None
         self._wheel_centre = QPoint()
@@ -315,6 +317,8 @@ class PingApp:
             return
         if self._overlay.is_open():
             return
+        if self._capture_selector is not None:
+            return
         self._t_down = pressed_at
         self._frame_ms = None
         # pynput's hook reports physical pixels, while Qt (High-DPI scaling on)
@@ -396,6 +400,9 @@ class PingApp:
         if action is None:
             return
         if action == actions.OPEN_SEARCH:
+            if bool(getattr(self._config, "pick_capture_area_search", False)):
+                self._start_capture_picker(name, point, "", action)
+                return
             # The frames fade from the moment of release; the delayed capture
             # happens after the overlay is gone, so nothing leaks into it.
             # Let the wheel and ring choreography finish before leaving lolping.
@@ -404,27 +411,47 @@ class PingApp:
                 lambda: self._dsh_open_search(name, point),
             )
             return
+        if bool(getattr(self._config, "pick_capture_area_enemy", False)):
+            self._start_capture_picker(
+                name, point, session_choice or "current", action
+            )
+            return
         # Region capture: wait for the ring animation, then hide the overlay,
         # let the compositor settle, and grab the region underneath.
-        self._pending_dsh = (name, QPoint(point), session_choice or "current")
+        self._pending_dsh = (
+            name, QPoint(point), session_choice or "current", action, None
+        )
         QTimer.singleShot(dsh_delay_ms(self._config), self._begin_dsh_capture)
 
-    def _dsh_open_search(self, name: str, point: QPoint) -> None:
-        """Capture the centre 320x180 region, OCR it, then route the search."""
+    def _dsh_open_search(
+        self, name: str, point: QPoint, picked: QRect | None = None
+    ) -> None:
+        """Capture the search area, OCR it, then route the search.
+
+        With ``picked`` the user's rectangle is used as-is and the whole image
+        is OCR'd; the fixed path keeps the historical centre-half crop.
+        """
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         width = max(160, int(self._config.capture_width))
         height = max(90, int(self._config.capture_height))
         region = None
         screenshot = ""
         ocr_shot = ""
-        if screen is not None:
+        stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
+        if picked is not None:
+            region = (picked.x(), picked.y(), picked.width(), picked.height())
+            destination = intent.regions_dir() / f"search-{stamp}.png"
+            if screen is not None and intent.capture_rect(screen, region, destination):
+                screenshot = str(destination)
+                # A user-selected area is intentional: OCR the whole image.
+                ocr_shot = screenshot
+        elif screen is not None:
             region = (
                 int(point.x() - width // 2),
                 int(point.y() - height // 2),
                 width,
                 height,
             )
-            stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
             destination = intent.regions_dir() / f"search-{stamp}.png"
             if intent.capture_centered(screen, point, width, height, destination):
                 screenshot = str(destination)
@@ -626,12 +653,67 @@ class PingApp:
             settings.show()
             settings.raise_()
 
+    def _start_capture_picker(
+        self, name: str, point: QPoint, session_choice: str, action: str
+    ) -> None:
+        self._pending_dsh = (
+            name, QPoint(point), session_choice, action, None
+        )
+        QTimer.singleShot(dsh_delay_ms(self._config), self._show_capture_picker)
+
+    def _show_capture_picker(self) -> None:
+        pending = getattr(self, "_pending_dsh", None)
+        if not pending:
+            return
+        _name, point, _session_choice, _action, _picked = pending
+        screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+        if screen is None:
+            self._pending_dsh = None
+            return
+        self._overlay.hide_all()
+        area = screen.geometry()
+        width = max(160, int(self._config.capture_width))
+        height = max(90, int(self._config.capture_height))
+        local = QRect(
+            point.x() - area.x() - width // 2,
+            point.y() - area.y() - height // 2,
+            width,
+            height,
+        )
+        selector = CaptureAreaSelector(screen, local)
+        selector.selected.connect(self._capture_area_selected)
+        selector.cancelled.connect(self._capture_area_cancelled)
+        self._capture_selector = selector
+        selector.show_selector()
+
+    def _capture_area_selected(self, rect: QRect) -> None:
+        pending = getattr(self, "_pending_dsh", None)
+        if not pending:
+            self._drop_capture_selector()
+            return
+        name, point, session_choice, action, _picked = pending
+        self._pending_dsh = (name, point, session_choice, action, QRect(rect))
+        self._drop_capture_selector()
+        self._begin_dsh_capture()
+
+    def _capture_area_cancelled(self) -> None:
+        self._pending_dsh = None
+        self._drop_capture_selector()
+
+    def _drop_capture_selector(self) -> None:
+        selector = getattr(self, "_capture_selector", None)
+        self._capture_selector = None
+        if selector is not None:
+            selector.hide()
+            selector.deleteLater()
+
     def _begin_dsh_capture(self) -> None:
         if not getattr(self, "_pending_dsh", None):
             return
         # Only the overlay/auxiliary windows are hidden. The Settings dialog
         # is a normal window and must stay visible (and be captured) when the
         # user pings it.
+        self._drop_capture_selector()
         self._keep_settings_visible()
         self._overlay.hide_all()
         self._keep_settings_visible()
@@ -685,23 +767,31 @@ class PingApp:
         self._pending_dsh = None
         if not pending:
             return
-        name, point, session_choice = pending
+        name, point, session_choice, action, picked = pending
+        if action == actions.OPEN_SEARCH:
+            self._dsh_open_search(name, point, picked)
+            return
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         if screen is None:
             return
         width = max(160, int(self._config.capture_width))
         height = max(90, int(self._config.capture_height))
-        region = (
-            int(point.x() - width // 2),
-            int(point.y() - height // 2),
-            width,
-            height,
-        )
+        if picked is not None:
+            region = (picked.x(), picked.y(), picked.width(), picked.height())
+        else:
+            region = (
+                int(point.x() - width // 2),
+                int(point.y() - height // 2),
+                width,
+                height,
+            )
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         destination = intent.regions_dir() / f"region-{stamp}.png"
         settings = self._active_settings_dialog()
         settings_local = settings.mapFromGlobal(point) if settings is not None else None
-        if settings is not None and settings.rect().contains(settings_local):
+        if picked is not None:
+            saved = intent.capture_rect(screen, region, destination)
+        elif settings is not None and settings.rect().contains(settings_local):
             # Capture the Settings dialog directly: wrapping the overlay away
             # must not remove the very window the user is pointing at.
             saved = intent.capture_widget_centered(
@@ -723,7 +813,7 @@ class PingApp:
         context_kind = ""
         if saved and dual_mode != "off":
             if dual_mode == "always" or image_info.low_information(destination):
-                if settings is not None and settings.rect().contains(settings_local):
+                if picked is None and settings is not None and settings.rect().contains(settings_local):
                     context_path = intent.regions_dir() / f"context-{stamp}.png"
                     if intent.capture_widget(settings, context_path):
                         context_screenshot = str(context_path)

@@ -565,3 +565,16 @@ For more details during development, check out the docs.
   a broken unrelated dependency in the profile can no longer block the install.
 
 - 12.3.2026
+
+# V0.5.13: optional drag-to-select capture area
+
+- Settings -> Wheel now has two independent switches: choose a capture area for
+  Enemy Missing and for On My Way. Both open from the existing fixed frame
+  (640x360, centred on the ping point), then allow dragging/resizing, Enter to
+  capture and Esc to cancel. Cancelling abandons the whole action.
+- With a picked area, Enemy Missing uses that exact rectangle for the focus
+  image; On My Way uses it for the image and OCRs the whole selection instead of
+  the centre-half crop. The fixed path is unchanged when a switch is off.
+- The selector is hidden before the grab, so it never appears in the evidence.
+
+- 12.4.2026
