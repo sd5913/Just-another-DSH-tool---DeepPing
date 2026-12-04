@@ -14,7 +14,8 @@ __all__ = ["VALUE_NAME", "is_enabled", "launch_command", "set_enabled"]
 
 log = logging.getLogger(__name__)
 
-VALUE_NAME = "lolping"
+VALUE_NAME = "DeepPing"
+LEGACY_VALUE_NAME = "lolping"
 _RUN_KEY = r"Software\Microsoft\Windows\CurrentVersion\Run"
 
 try:  # pragma: no cover - the project targets Windows
@@ -35,15 +36,18 @@ def launch_command() -> str:
 
 
 def is_enabled() -> bool:
-    """Return whether the Run entry exists (any value, not just ours)."""
+    """Return whether either the current or legacy Run entry exists."""
     if winreg is None:
         return False
     try:
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, _RUN_KEY, 0, winreg.KEY_READ) as key:
-            winreg.QueryValueEx(key, VALUE_NAME)
-            return True
-    except FileNotFoundError:
-        return False
+            for name in (VALUE_NAME, LEGACY_VALUE_NAME):
+                try:
+                    winreg.QueryValueEx(key, name)
+                    return True
+                except FileNotFoundError:
+                    continue
+            return False
     except OSError as exc:  # pragma: no cover
         log.warning("cannot read autostart state: %s", exc)
         return False
@@ -59,11 +63,12 @@ def set_enabled(enabled: bool) -> bool:
         ) as key:
             if enabled:
                 winreg.SetValueEx(key, VALUE_NAME, 0, winreg.REG_SZ, launch_command())
-            else:
-                try:
-                    winreg.DeleteValue(key, VALUE_NAME)
-                except FileNotFoundError:
-                    pass
+            for name in (VALUE_NAME, LEGACY_VALUE_NAME):
+                if not enabled or name == LEGACY_VALUE_NAME:
+                    try:
+                        winreg.DeleteValue(key, name)
+                    except FileNotFoundError:
+                        pass
         return True
     except OSError as exc:
         log.warning("cannot change autostart: %s", exc)

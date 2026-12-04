@@ -1,7 +1,7 @@
 """Logging bootstrap.
 
 A windowed (``--noconsole``) build has nowhere to print, so everything that
-matters goes to a rotating file under ``%APPDATA%\\lolping-desktop``. ``--debug`` also
+matters goes to a rotating file under ``%APPDATA%\\DeepPing``. ``--debug`` also
 mirrors the log to stderr and to a console window when one exists.
 """
 
@@ -17,7 +17,7 @@ from .config import app_data_dir
 
 __all__ = ["install_excepthook", "log_file", "setup_logging"]
 
-_LOG_NAME = "lolping.log"
+_LOG_NAME = "DeepPing.log"
 
 
 def log_file() -> Path:

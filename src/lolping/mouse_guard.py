@@ -149,9 +149,15 @@ def should_suppress(
     wheel_open: bool,
     armed: bool,
     paused: bool,
+    capture_selector: bool = False,
 ) -> bool:
     """Decide whether one mouse event must be withheld from other windows."""
     if paused or not armed:
+        return False
+    # The drag/resize selector is an ordinary top-level window; withholding
+    # clicks here made it impossible to resize or press its buttons while the
+    # trigger modifier was still held.
+    if capture_selector:
         return False
 
     if event.startswith("left"):
@@ -180,10 +186,12 @@ class MouseGuard:
         config_provider: Callable[[], Config],
         paused_provider: Callable[[], bool],
         wheel_open_provider: Callable[[], bool],
+        capture_selector_provider: Callable[[], bool] | None = None,
     ) -> None:
         self._config_provider = config_provider
         self._paused_provider = paused_provider
         self._wheel_open_provider = wheel_open_provider
+        self._capture_selector_provider = capture_selector_provider or (lambda: False)
         self._thread: threading.Thread | None = None
         self._thread_id: int | None = None
         self._hook = None
@@ -304,6 +312,7 @@ class MouseGuard:
             wheel_open=wheel_open,
             armed=True,
             paused=paused,
+            capture_selector=self._capture_selector_provider(),
         )
 
     @staticmethod

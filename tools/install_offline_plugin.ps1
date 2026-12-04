@@ -131,7 +131,7 @@ try {
         if ([IO.Path]::GetFullPath($Tarball) -ne [IO.Path]::GetFullPath($cacheTarball)) {
             Copy-Item $Tarball $cacheTarball -Force
         }
-    } elseif (Test-Path (Join-Path $PSScriptRoot "lolping-intents-0.1.14.tgz")) {
+    } elseif (Test-Path (Join-Path $PSScriptRoot "lolping-intents-0.1.15.tgz")) {
         $source = Join-Path $PSScriptRoot "lolping-intents-0.1.14.tgz"
         $cacheTarball = Join-Path $cacheDir (Split-Path $source -Leaf)
         if ([IO.Path]::GetFullPath($source) -ne [IO.Path]::GetFullPath($cacheTarball)) {

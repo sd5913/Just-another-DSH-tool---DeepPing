@@ -61,7 +61,7 @@ $SpecFile = Join-Path $Root "build\lolping.spec"
 $DistDir = Join-Path $Root "dist"
 $WorkDir = Join-Path $Root "build\_work"
 $ReleaseDir = Join-Path $Root "release"
-$AppName = "lolping"
+$AppName = "DeepPing"
 
 $script:ExitCode = 0
 
@@ -338,7 +338,7 @@ try {
     Write-Host ""
     Write-Host "Next steps:"
     Write-Host "  1. Unzip $([System.IO.Path]::GetFileName($zipPath)) into an empty folder on a clean Windows VM."
-    Write-Host "  2. Run lolping\lolping.exe and try the wheel, the tray menu and Settings."
+    Write-Host "  2. Run DeepPing\DeepPing.exe and try the wheel, the tray menu and Settings."
     Write-Host "  3. Follow the release checklist in docs/07-build-and-release.md before tagging v$version."
 }
 catch {

@@ -18,23 +18,23 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.14**
+- 版本：**0.5.15**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；DeepPing 不建立外部网络连接（搜索由默认浏览器完成；可选的
   agent 桥仅限回环地址）
-- 最新发布：**v0.5.14**（Windows 安装包 + GitHub Release）。
+- 最新发布：**v0.5.15**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.14** —— `DeepPing-Setup-0.5.14.exe`，26.8 MB，SHA-256
+**Windows v0.5.15** —— `DeepPing-Setup-0.5.15.exe`，26.8 MB，SHA-256
 `c4ae97ea8dfa3ae2e4c06e7a15c55b2a2b527ddd273b7f4084c81484e389f5db`。
 运行安装器即可：按当前用户安装（无需管理员权限），默认装到
 `%LOCALAPPDATA%\Programs\DeepPing`，并创建开始菜单快捷方式。如果检测到
 DeepSeek Harness，可选 DSH 插件已内嵌在同一文件中并自动安装。exe 未签名，
 Windows SmartScreen 可能要求确认。
 
-- [下载 DeepPing-Setup-0.5.14.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.14/DeepPing-Setup-0.5.14.exe)
-- [GitHub Release v0.5.14](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.14)
+- [下载 DeepPing-Setup-0.5.15.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.15/DeepPing-Setup-0.5.15.exe)
+- [GitHub Release v0.5.15](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.15)
 
 
 
@@ -61,7 +61,7 @@ Windows SmartScreen 可能要求确认。
   **CURRENT SESSION** 发到当前聊天，**NEW SESSION** 会按 Ctrl+N（DSH 的快捷键）
   新建会话，等新会话出现后再投递。
 - **意图管线**：每次注入扇区的提交都会向
-  `%APPDATA%\lolping-desktop\intents.jsonl` 追加一行 JSON；截图动作还会在 `regions/`
+  `%APPDATA%\DeepPing\intents.jsonl` 追加一行 JSON；截图动作还会在 `captures/`
   下保存一张 640×360 PNG。
 - **On My Way 画面搜索**：截取中心 320×180 区域，调用离线 Windows OCR（不联网），
   对识别行做中心加权与 0–100 可用性评分。≥60 打开文本搜索；25–60 同时打开文本搜索
@@ -137,23 +137,23 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 
 | 参数 | 含义 |
 | --- | --- |
-| `--config PATH` | 使用 `PATH` 代替 `%APPDATA%\lolping-desktop\config.json`。 |
+| `--config PATH` | 使用 `PATH` 代替 `%APPDATA%\DeepPing\config.json`。 |
 | `--latency-probe` | 每次手势向 `latency.jsonl` 写入一行（`frame_ms`、`commit_ms`）。用于测量，不适合日常使用。 |
 | `--debug` | 输出详细的诊断日志。 |
 | `--self-test` | 运行内置的无界面自检后退出，安装后可用于验证。 |
 
 ## 文件
 
-所有用户数据位于 `%APPDATA%\lolping-desktop\`：
+所有用户数据位于 `%APPDATA%\DeepPing\`：
 
 | 文件 | 内容 |
 | --- | --- |
 | `config.json` | 设置窗口保存的配置。首次保存时创建；读取时容错。 |
 | `pings.jsonl` | 每次提交的标记一行 JSON：`ts`、`sector`、`name`、`x`、`y`。 |
 | `intents.jsonl` | DSH 模式下每次注入提交一行 JSON：扇区、动作、区域、截图路径、OCR 文本/分数/模式。 |
-| `regions/` | 注入动作保存的 PNG 截图（`region-*.png`、`search-*.png`）。 |
+| `captures/` | 注入动作保存的 PNG 截图（`capture-*.png`、`search-*.png`、`context-*.png`）。 |
 | `latency.jsonl` | 仅在 `--latency-probe` 时写入：`ts`、`frame_ms`、`commit_ms`。 |
-| `lolping.log` | 滚动写入的诊断日志；反馈问题时请附上。 |
+| `DeepPing.log` | 滚动写入的诊断日志；反馈问题时请附上。 |
 
 ## 文档
 
@@ -191,7 +191,7 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.14 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.15 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 
@@ -201,7 +201,7 @@ DeepPing 是便携版，不会出现在"应用和功能"里。
 
 1. 从托盘菜单退出 DeepPing。
 2. 运行 `uninstall_deepping.ps1`（在 Release 附件中）：删除"开机启动"项，并可选删除
-   `%APPDATA%\lolping-desktop`（设置、ping 历史、截图）。
+   `%APPDATA%\DeepPing`（设置、ping 历史、截图）。
 3. 删除解压出来的 DeepPing 文件夹。
 4. 可选的 DSH 插件是独立安装的：关闭 DSH 后运行 `install_dsh_plugin.ps1 -Uninstall`。
 

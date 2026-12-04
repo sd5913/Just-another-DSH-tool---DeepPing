@@ -95,7 +95,7 @@ All eight names can be changed in Settings.
 | --- | --- |
 | Settings… | Opens the settings dialog (5.6). |
 | Ping history log | Opens `pings.jsonl` in your default text editor. |
-| Open config folder | Opens `%APPDATA%\lolping-desktop\` in File Explorer. |
+| Open config folder | Opens `%APPDATA%\DeepPing\` in File Explorer. |
 | Pause / Resume | Stops or restores the trigger gesture. The menu shows the next action. |
 | Quit | Closes lolping, including its overlay and input listener. |
 
@@ -132,7 +132,7 @@ Cancel discards them. **Reset to defaults** restores every value below.
 | Reset to defaults | Button | — | Restores all defaults in this table. |
 
 If you want to edit settings without the interface, quit lolping and edit
-`%APPDATA%\lolping-desktop\config.json`. Unknown or invalid values are ignored and
+`%APPDATA%\DeepPing\config.json`. Unknown or invalid values are ignored and
 replaced by defaults the next time the file is loaded.
 
 ## 5.7 Custom slice icons
@@ -144,7 +144,7 @@ the vector icon choice, not the PNG path, so this is a small `config.json` edit.
 1. Make or choose a square PNG, ideally 64 × 64 px. Larger images are scaled
    down and transparency is supported; the image is clipped to a circle.
 2. Quit lolping so it cannot overwrite your edit when it saves settings.
-3. Open `%APPDATA%\lolping-desktop\config.json` in a text editor.
+3. Open `%APPDATA%\DeepPing\config.json` in a text editor.
 4. Set the entry for the slice in `sector_images` (0–7, clockwise from
    3 o'clock) to the full path of the file. Use doubled backslashes because the
    file is JSON:
@@ -194,22 +194,22 @@ python -m lolping [--config PATH] [--latency-probe] [--debug] [--self-test]
 
 | Flag | Use |
 | --- | --- |
-| `--config PATH` | Load and save settings from `PATH` instead of `%APPDATA%\lolping-desktop\config.json`. Useful for testing or for a portable copy. |
+| `--config PATH` | Load and save settings from `PATH` instead of `%APPDATA%\DeepPing\config.json`. Useful for testing or for a portable copy. |
 | `--latency-probe` | Writes one line per gesture to `latency.jsonl` with the frame and commit times. Use it only for measurements; leaving it off keeps normal use lighter. |
 | `--debug` | Writes more detailed diagnostic logging. Use it when reporting a problem. |
 | `--self-test` | Runs the built-in headless self-test (the wheel is exercised offscreen, a test ping is committed and `SELF-TEST OK` is printed) and exits. Useful after installation to check that the configuration and overlay can start. |
 
 ## 5.10 Files and logs
 
-All user data is stored in `%APPDATA%\lolping-desktop\` (normally
-`C:\Users\<you>\AppData\Roaming\lolping-desktop\`):
+All user data is stored in `%APPDATA%\DeepPing\` (normally
+`C:\Users\<you>\AppData\Roaming\DeepPing\`):
 
 | File | Contents |
 | --- | --- |
 | `config.json` | Your settings. Safe to back up or copy to another machine. |
 | `pings.jsonl` | One line per committed ping: timestamp, sector number, name and cursor position. Cancelled gestures are not recorded. |
 | `latency.jsonl` | Created only with `--latency-probe`: timestamp, `frame_ms` and `commit_ms` per gesture. |
-| `lolping.log` | Rolling diagnostic log; attach it when reporting a problem. |
+| `DeepPing.log` | Rolling diagnostic log; attach it when reporting a problem. |
 
 The files are plain text; you can open them in any editor, and you can delete
 them at any time. The ping log contains the names you pinged, the time and the
@@ -244,7 +244,7 @@ release includes `uninstall_deepping.ps1`, which stops DeepPing, removes the
 
 1. Quit DeepPing from the tray menu (or let the helper stop it).
 2. Run `uninstall_deepping.ps1`. Pass `-RemoveData` to delete
-   `%APPDATA%\lolping-desktop\` (settings, `pings.jsonl`, captures) without a
+   `%APPDATA%\DeepPing\` (settings, `pings.jsonl`, captures) without a
    prompt; the default keeps it. Copy `pings.jsonl` first if you want to keep it.
 3. Delete the project folder (the one you cloned), or the folder containing the
    packaged executable. A running script cannot delete its own folder.

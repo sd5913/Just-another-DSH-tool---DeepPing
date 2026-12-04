@@ -547,7 +547,7 @@ would flash a tray icon before exiting.
 
 A Qt `QLocalServer` would work but pulls `QtNetwork` into the frozen build just
 to answer "am I first?". A one-byte `msvcrt.locking()` on
-`%APPDATA%\lolping-desktop\lolping.lock` needs no extra Qt module, leaves no socket
+`%APPDATA%\DeepPing\DeepPing.lock` needs no extra Qt module, leaves no socket
 behind, and is released by the OS if the process is killed.
 
 ### 10.3 Hook supervision
@@ -567,12 +567,12 @@ installed.
 
 ### 10.5 Records
 
-Three append-only files under `%APPDATA%\lolping-desktop\`, all JSON Lines so they can be
+Three append-only files under `%APPDATA%\DeepPing\`, all JSON Lines so they can be
 analysed without a parser library:
 
 * `pings.jsonl` — one line per committed ping (timestamp, sector index, name, x, y)
 * `latency.jsonl` — only with `--latency-probe` (frame_ms, commit_ms)
-* `lolping.log` — rotating 512 KB × 4 diagnostic log
+* `DeepPing.log` — rotating 512 KB × 4 diagnostic log
 
 ## 11. Latency measurement design
 

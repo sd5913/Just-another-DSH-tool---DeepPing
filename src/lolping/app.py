@@ -40,6 +40,7 @@ from PyQt5.QtWidgets import (
     QSystemTrayIcon,
 )
 
+from . import i18n
 from . import (
     __version__,
     agent_bridge,
@@ -171,6 +172,7 @@ class PingApp:
         self._paused = False
         self._settings_open = False
         self._capture_selector = None
+        self._pending_frozen = None
         self._t_down = 0.0
         self._frame_ms: float | None = None
         self._wheel_centre = QPoint()
@@ -194,6 +196,7 @@ class PingApp:
             config_provider=lambda: self._config,
             paused_provider=lambda: self._paused,
             wheel_open_provider=self._gesture_in_progress,
+            capture_selector_provider=lambda: self._capture_selector is not None,
         )
 
         # Neither PingApp nor QSystemTrayIcon's parent may be a plain Python
@@ -222,7 +225,7 @@ class PingApp:
         except Exception:
             log.exception("cannot install the global input hook")
             self._tray.showMessage(
-                "lolping",
+                "DeepPing",
                 "Global keyboard/mouse capture could not start. "
                 "The wheel will not open. See the log for details.",
                 QSystemTrayIcon.Critical,
@@ -230,7 +233,7 @@ class PingApp:
             )
         else:
             self._tray.showMessage(
-                "lolping",
+                "DeepPing",
                 f"Running. {self._trigger_hint()}",
                 QSystemTrayIcon.Information,
                 5000,
@@ -357,6 +360,14 @@ class PingApp:
         if not self._overlay.is_open():
             self._watcher.disarm()
             return
+        if self._overlay.choice_dismissed():
+            # First right-click only closed the session options.  Releasing
+            # the trigger now must not commit the old sector silently.
+            log.debug("wheel cancelled after dismissing the session options")
+            self._watcher.disarm()
+            self._overlay.cancel()
+            self._play("cancel")
+            return
         name = self._overlay.commit()
         self._watcher.disarm()
         if self._latency_probe and self._t_down:
@@ -424,7 +435,8 @@ class PingApp:
         QTimer.singleShot(dsh_delay_ms(self._config), self._begin_dsh_capture)
 
     def _dsh_open_search(
-        self, name: str, point: QPoint, picked: QRect | None = None
+        self, name: str, point: QPoint, picked: QRect | None = None,
+        frozen=None,
     ) -> None:
         """Capture the search area, OCR it, then route the search.
 
@@ -440,8 +452,14 @@ class PingApp:
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
         if picked is not None:
             region = (picked.x(), picked.y(), picked.width(), picked.height())
-            destination = intent.regions_dir() / f"search-{stamp}.png"
-            if screen is not None and intent.capture_rect(screen, region, destination):
+            destination = intent.captures_dir(self._config.capture_cache_dir) / f"search-{stamp}.png"
+            if frozen is not None and screen is not None:
+                saved = intent.crop_frozen(screen, frozen, region, destination)
+            else:
+                saved = screen is not None and intent.capture_rect(
+                    screen, region, destination
+                )
+            if saved:
                 screenshot = str(destination)
                 # A user-selected area is intentional: OCR the whole image.
                 ocr_shot = screenshot
@@ -452,10 +470,10 @@ class PingApp:
                 width,
                 height,
             )
-            destination = intent.regions_dir() / f"search-{stamp}.png"
+            destination = intent.captures_dir(self._config.capture_cache_dir) / f"search-{stamp}.png"
             if intent.capture_centered(screen, point, width, height, destination):
                 screenshot = str(destination)
-                cropped = intent.regions_dir() / f"search-ocr-{stamp}.png"
+                cropped = intent.captures_dir(self._config.capture_cache_dir) / f"search-ocr-{stamp}.png"
                 if intent.crop_center_half(destination, cropped):
                     ocr_shot = str(cropped)
         result = ocr.recognize(ocr_shot) if ocr_shot else None
@@ -618,7 +636,7 @@ class PingApp:
             log.info("auto-paste skipped (foreground=%r window=%s)", title[:40], current)
             if self._tray.isVisible():
                 self._tray.showMessage(
-                    "lolping",
+                    "DeepPing",
                     "Screenshot copied \u2014 press Ctrl+V in the image-search tab.",
                     QSystemTrayIcon.Information,
                     5000,
@@ -671,6 +689,29 @@ class PingApp:
             self._pending_dsh = None
             return
         self._overlay.hide_all()
+        # Freeze one full-screen image after the wheel is gone. The selector
+        # then works on a still frame, like QQ's screenshot overlay, instead
+        # of a live desktop that can change under the pointer.
+        QTimer.singleShot(120, self._freeze_and_show_selector)
+
+    def _freeze_and_show_selector(self) -> None:
+        pending = getattr(self, "_pending_dsh", None)
+        if not pending:
+            return
+        _name, point, _session_choice, _action, _picked = pending
+        screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
+        if screen is None:
+            self._pending_dsh = None
+            return
+        frozen = None
+        try:
+            shot = screen.grabWindow(0)
+            if not shot.isNull():
+                frozen = shot.toImage()
+        except (RuntimeError, TypeError):
+            frozen = None
+        self._pending_frozen = frozen
+        settings = self._active_settings_dialog()
         area = screen.geometry()
         width = max(160, int(self._config.capture_width))
         height = max(90, int(self._config.capture_height))
@@ -680,7 +721,9 @@ class PingApp:
             width,
             height,
         )
-        selector = CaptureAreaSelector(screen, local)
+        selector = CaptureAreaSelector(
+            screen, local, frozen=frozen, parent=settings
+        )
         selector.selected.connect(self._capture_area_selected)
         selector.cancelled.connect(self._capture_area_cancelled)
         self._capture_selector = selector
@@ -698,6 +741,7 @@ class PingApp:
 
     def _capture_area_cancelled(self) -> None:
         self._pending_dsh = None
+        self._pending_frozen = None
         self._drop_capture_selector()
 
     def _drop_capture_selector(self) -> None:
@@ -768,8 +812,10 @@ class PingApp:
         if not pending:
             return
         name, point, session_choice, action, picked = pending
+        frozen = getattr(self, "_pending_frozen", None)
+        self._pending_frozen = None
         if action == actions.OPEN_SEARCH:
-            self._dsh_open_search(name, point, picked)
+            self._dsh_open_search(name, point, picked, frozen)
             return
         screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
         if screen is None:
@@ -786,11 +832,14 @@ class PingApp:
                 height,
             )
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        destination = intent.regions_dir() / f"region-{stamp}.png"
+        destination = intent.captures_dir(self._config.capture_cache_dir) / f"capture-{stamp}.png"
         settings = self._active_settings_dialog()
         settings_local = settings.mapFromGlobal(point) if settings is not None else None
         if picked is not None:
-            saved = intent.capture_rect(screen, region, destination)
+            if frozen is not None and not frozen.isNull():
+                saved = intent.crop_frozen(screen, frozen, region, destination)
+            else:
+                saved = intent.capture_rect(screen, region, destination)
         elif settings is not None and settings.rect().contains(settings_local):
             # Capture the Settings dialog directly: wrapping the overlay away
             # must not remove the very window the user is pointing at.
@@ -814,7 +863,7 @@ class PingApp:
         if saved and dual_mode != "off":
             if dual_mode == "always" or image_info.low_information(destination):
                 if picked is None and settings is not None and settings.rect().contains(settings_local):
-                    context_path = intent.regions_dir() / f"context-{stamp}.png"
+                    context_path = intent.captures_dir(self._config.capture_cache_dir) / f"context-{stamp}.png"
                     if intent.capture_widget(settings, context_path):
                         context_screenshot = str(context_path)
                         context_kind = "dialog"
@@ -890,7 +939,7 @@ class PingApp:
                 focus_area = focus.width() * focus.height()
                 if focus_area and width * height <= focus_area * 1.25:
                     return "", ""
-            destination = intent.regions_dir() / f"context-{stamp}.png"
+            destination = intent.captures_dir(self._config.capture_cache_dir) / f"context-{stamp}.png"
             if not intent.capture_rect(screen, (left, top, width, height), destination):
                 return "", ""
             image = QImage(str(destination))
@@ -1050,7 +1099,7 @@ class PingApp:
         base_x, base_y = (int(value) for value in context.get("point", [0, 0]))  # type: ignore[arg-type]
         point = QPoint(base_x + dx, base_y + dy)
         stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S-%f")
-        destination = intent.regions_dir() / f"tool-{stamp}.png"
+        destination = intent.captures_dir(self._config.capture_cache_dir) / f"agent-{stamp}.png"
         if mode == "focus":
             screen = QGuiApplication.screenAt(point) or QGuiApplication.primaryScreen()
             if screen is None:
@@ -1156,7 +1205,7 @@ class PingApp:
         log.error("input hook reported unhealthy")
         if self._tray.isVisible():
             self._tray.showMessage(
-                "lolping",
+                "DeepPing",
                 "Keyboard/mouse capture stopped and is being restarted.",
                 QSystemTrayIcon.Warning,
                 5000,
@@ -1205,39 +1254,56 @@ class PingApp:
         menu.addAction(header)
         menu.addSeparator()
 
-        self._action_settings = QAction("Settings\u2026", menu)
+        self._action_settings = QAction(i18n.tr("Settings\u2026"), menu)
         self._action_settings.setShortcut("")
         self._action_settings.triggered.connect(self._open_settings)
         menu.addAction(self._action_settings)
 
-        self._action_pause = QAction("Pause", menu)
+        self._action_pause = QAction(i18n.tr("Pause"), menu)
         self._action_pause.setCheckable(True)
         self._action_pause.toggled.connect(self._set_paused)
         menu.addAction(self._action_pause)
 
         menu.addSeparator()
 
-        action_log = QAction("Ping history log", menu)
+        action_log = QAction(i18n.tr("Ping history log"), menu)
         action_log.triggered.connect(lambda: self._open_path(log_path()))
         menu.addAction(action_log)
 
-        action_folder = QAction("Open config folder", menu)
+        action_folder = QAction(i18n.tr("Open config folder"), menu)
         action_folder.triggered.connect(lambda: self._open_path(app_data_dir()))
         menu.addAction(action_folder)
 
         if self._latency_probe:
-            action_latency = QAction("Open latency log", menu)
+            action_latency = QAction(i18n.tr("Open latency log"), menu)
             action_latency.triggered.connect(lambda: self._open_path(latency_path()))
             menu.addAction(action_latency)
 
         menu.addSeparator()
 
-        action_quit = QAction("Quit", menu)
+        target = "zh" if i18n.language() == "en" else "en"
+        language_action = QAction(i18n.LANGUAGES[target], menu)
+        language_action.triggered.connect(
+            lambda _checked=False, value=target: self._set_ui_language(value)
+        )
+        menu.addAction(language_action)
+
+        action_quit = QAction(i18n.tr("Quit"), menu)
         action_quit.triggered.connect(self.quit)
         menu.addAction(action_quit)
 
         self._tray.setContextMenu(menu)
         self._tray.activated.connect(self._on_tray_activated)
+
+    def _set_ui_language(self, code: str) -> None:
+        self._config.ui_language = "zh" if str(code).lower().startswith("zh") else "en"
+        i18n.set_language(self._config.ui_language)
+        try:
+            self._config.save(self._config_file)
+        except OSError:
+            log.warning("could not save the UI language")
+        self._build_menu()
+        self._tray.setToolTip(self._tooltip_text())
 
     def _on_tray_activated(self, reason: int) -> None:
         # Windows reports a double-click as Trigger first and DoubleClick second.
@@ -1257,10 +1323,10 @@ class PingApp:
 
     def _set_paused(self, paused: bool) -> None:
         self._paused = bool(paused)
-        self._action_pause.setText("Resume" if self._paused else "Pause")
+        self._action_pause.setText(i18n.tr("Resume") if self._paused else i18n.tr("Pause"))
         self._tray.setToolTip(self._tooltip_text())
         self._tray.showMessage(
-            "lolping",
+            "DeepPing",
             "Pings paused." if self._paused else "Pings enabled.",
             QSystemTrayIcon.Information,
             2500,
@@ -1290,7 +1356,9 @@ class PingApp:
         if edited.start_with_windows != autostart.is_enabled():
             autostart.set_enabled(edited.start_with_windows)
         was_tools = bool(getattr(self._config, "dsh_agent_tools", False))
+        i18n.set_language(str(getattr(edited, "ui_language", "en")))
         self._config = edited
+        self._build_menu()
         want_tools = bool(getattr(edited, "dsh_agent_tools", False))
         if was_tools != want_tools:
             if want_tools:
@@ -1302,7 +1370,7 @@ class PingApp:
         except OSError:
             log.exception("cannot save the configuration")
             self._tray.showMessage(
-                "lolping", "Settings could not be saved to disk.", QSystemTrayIcon.Warning, 5000
+                "DeepPing", "Settings could not be saved to disk.", QSystemTrayIcon.Warning, 5000
             )
         # Pixmaps cache the old accent colour and icon size.
         assets.clear_caches()
@@ -1409,7 +1477,7 @@ def main(argv: list[str] | None = None) -> int:
     _set_app_user_model_id()
 
     application = QApplication(sys.argv[:1])
-    application.setApplicationName("lolping")
+    application.setApplicationName("DeepPing")
     application.setApplicationDisplayName("DeepPing")
     application.setApplicationVersion(__version__)
     application.setQuitOnLastWindowClosed(False)
@@ -1417,7 +1485,7 @@ def main(argv: list[str] | None = None) -> int:
     if not QSystemTrayIcon.isSystemTrayAvailable():
         log.warning("no system tray available; quitting will need the lock file release")
 
-    instance = SingleInstance(app_data_dir() / "lolping.lock")
+    instance = SingleInstance(app_data_dir() / "DeepPing.lock")
     if not instance.try_acquire():
         log.info("another instance is already running, exiting")
         return 0
@@ -1425,6 +1493,7 @@ def main(argv: list[str] | None = None) -> int:
     config = Config.load(args.config)
     if not config.sectors:
         config = Config()
+    i18n.set_language(config.ui_language)
 
     controller = PingApp(
         application,

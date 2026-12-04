@@ -70,6 +70,19 @@ class CaptureSelectorTests(unittest.TestCase):
         QTest.keyClick(self.selector, Qt.Key_Escape)
         self.assertEqual(cancelled, [True])
 
+    def test_strip_flips_above_near_the_bottom(self) -> None:
+        self.selector._rect = QRect(40, 400, 400, 150)
+        strip = self.selector._strip_rect()
+        self.assertLess(strip.bottom(), self.selector._rect.top())
+
+    def test_strip_and_buttons_stay_inside_the_selector(self) -> None:
+        self.selector.show()
+        self.selector._position_controls()
+        strip = self.selector._strip_rect()
+        self.assertTrue(self.selector.rect().contains(strip))
+        for button in (self.selector._capture_button, self.selector._cancel_button):
+            self.assertTrue(self.selector.rect().contains(button.geometry()))
+
 
 class CaptureAreaSettingsTests(unittest.TestCase):
     def test_defaults_are_off(self) -> None:
@@ -93,3 +106,16 @@ class CaptureAreaSettingsTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+    def test_strip_flips_above_near_the_bottom(self) -> None:
+        self.selector._rect = QRect(40, 400, 400, 150)
+        strip = self.selector._strip_rect()
+        self.assertLess(strip.bottom(), self.selector._rect.top())
+
+    def test_strip_and_buttons_stay_inside_the_selector(self) -> None:
+        self.selector.show()
+        self.selector._position_controls()
+        strip = self.selector._strip_rect()
+        self.assertTrue(self.selector.rect().contains(strip))
+        for button in (self.selector._capture_button, self.selector._cancel_button):
+            self.assertTrue(self.selector.rect().contains(button.geometry()))

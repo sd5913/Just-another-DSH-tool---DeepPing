@@ -169,7 +169,7 @@ def _cue_dir() -> Path:
     """Directory holding the generated cue files (created on first use)."""
     global _CUE_DIR
     if _CUE_DIR is None:
-        _CUE_DIR = Path(tempfile.gettempdir()) / "lolping-cues"
+        _CUE_DIR = Path(tempfile.gettempdir()) / "deepping-cues"
         _CUE_DIR.mkdir(parents=True, exist_ok=True)
     return _CUE_DIR
 

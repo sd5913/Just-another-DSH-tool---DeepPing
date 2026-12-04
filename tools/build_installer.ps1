@@ -19,7 +19,7 @@ Remove the staging directory before building.
 #>
 [CmdletBinding()]
 param(
-    [string]$Version = "0.5.14",
+    [string]$Version = "0.5.15",
     [string]$PluginVersion = "0.1.14",
     [switch]$Clean
 )
@@ -28,7 +28,7 @@ $ErrorActionPreference = "Stop"
 $repo = Split-Path $PSScriptRoot -Parent
 $release = Join-Path $repo "release"
 $stage = Join-Path $repo "build\installer\stage"
-$zip = Join-Path $release "lolping-$Version-win64.zip"
+$zip = Join-Path $release "DeepPing-$Version-win64.zip"
 $tarball = Join-Path $release "lolping-intents-$PluginVersion.tgz"
 $setup = Join-Path $release "DeepPing-Setup-$Version.exe"
 
@@ -74,8 +74,8 @@ if ($LASTEXITCODE -ne 0) { throw "tar.exe failed to extract $tarball" }
 Move-Item (Join-Path $pluginTemp "package") $pluginStage
 Remove-Item $pluginTemp -Recurse -Force
 
-$exe = Join-Path $stage "lolping\lolping.exe"
-if (-not (Test-Path $exe)) { throw "staged app is missing lolping.exe" }
+$exe = Join-Path $stage "DeepPing\DeepPing.exe"
+if (-not (Test-Path $exe)) { throw "staged app is missing DeepPing.exe" }
 
 $arguments = @(
     "/DMyAppVersion=$Version",

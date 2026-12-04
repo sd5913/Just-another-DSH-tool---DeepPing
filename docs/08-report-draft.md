@@ -144,7 +144,7 @@ is stronger evidence than asserting it alone.
 
 Two practical consequences are worth recording. First, the reference
 implementation keeps its state in `%APPDATA%\lolping`, so this project stores its
-own data under `%APPDATA%\lolping-desktop` rather than sharing a directory with an
+own data under `%APPDATA%\DeepPing` rather than sharing a directory with an
 unrelated installed product. Second, because the reference helper removes the
 Alt + drag gesture from the input stream before other hooks see it, the two tools
 cannot be exercised on the same desktop at the same time; the evaluation protocol
@@ -345,7 +345,7 @@ the geometry module needs no DPI awareness at all.
 
 ### 4.6 Configuration
 
-The configuration is a JSON file under `%APPDATA%\lolping-desktop\`. Its loader is a
+The configuration is a JSON file under `%APPDATA%\DeepPing\`. Its loader is a
 *total* function: every field is repaired independently — wrong type → default,
 out-of-range → clamp, unknown key → ignore, wrong list length → pad or truncate.
 The design goal is that no edit to the file, and no corrupted file, can stop the

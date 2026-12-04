@@ -24,16 +24,16 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.14**
+- Version: **0.5.15**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing makes no external network connections
   (DSH-mode searches open the default browser, which does; the opt-in agent
   bridge is loopback-only)
-- Latest release: **v0.5.14** (Windows package + GitHub Release).
+- Latest release: **v0.5.15** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.14** - `DeepPing-Setup-0.5.14.exe`, 26.8 MB, SHA-256
+**Windows v0.5.15** - `DeepPing-Setup-0.5.15.exe`, 26.8 MB, SHA-256
 `c4ae97ea8dfa3ae2e4c06e7a15c55b2a2b527ddd273b7f4084c81484e389f5db`.
 Run the installer; it is per-user (no administrator rights), installs to
 `%LOCALAPPDATA%\Programs\DeepPing`, and creates Start Menu shortcuts. If
@@ -41,8 +41,8 @@ DeepSeek Harness is installed, the optional DSH plugin is bundled and installed
 from the same file automatically. The executable is unsigned, so Windows
 SmartScreen may ask for confirmation.
 
-- [Download DeepPing-Setup-0.5.14.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.14/DeepPing-Setup-0.5.14.exe)
-- [GitHub Release v0.5.14](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.14)
+- [Download DeepPing-Setup-0.5.15.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.15/DeepPing-Setup-0.5.15.exe)
+- [GitHub Release v0.5.15](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.15)
 
 
 
@@ -78,8 +78,8 @@ SmartScreen may ask for confirmation.
   active chat; **NEW SESSION** presses Ctrl+N (the DSH shortcut) and waits for
   the fresh session before posting.
 - **Intent pipeline**: every injected commit appends one JSON line to
-  `%APPDATA%\lolping-desktop\intents.jsonl`; a capture also saves a 640x360 PNG
-  under `regions/`.
+  `%APPDATA%\DeepPing\intents.jsonl`; a capture also saves a 640x360 PNG
+  under `captures/`.
 - **On My Way screen search**: captures the centre 320x180 region, runs the
   offline Windows OCR (no network), centre-weights the recognised lines and
   scores usability (0-100). >=60 opens a text search; 25-60 opens a text search
@@ -171,23 +171,23 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 
 | Flag | Meaning |
 | --- | --- |
-| `--config PATH` | Use `PATH` instead of `%APPDATA%\lolping-desktop\config.json`. |
+| `--config PATH` | Use `PATH` instead of `%APPDATA%\DeepPing\config.json`. |
 | `--latency-probe` | Record one line per gesture in `latency.jsonl` (`frame_ms`, `commit_ms`). Intended for measurements, not normal use. |
 | `--debug` | Enable verbose diagnostic logging. |
 | `--self-test` | Run the built-in headless self-test and exit; useful after installation. |
 
 ## Files
 
-All user data lives in `%APPDATA%\lolping-desktop\`:
+All user data lives in `%APPDATA%\DeepPing\`:
 
 | File | Contents |
 | --- | --- |
 | `config.json` | Settings written by the Settings dialog. Created on first save; loaded tolerantly. |
 | `pings.jsonl` | One JSON object per committed ping: `ts`, `sector`, `name`, `x`, `y`. |
 | `intents.jsonl` | One JSON object per injected commit in DSH mode: sector, action, region, screenshot path, OCR text/score/mode. |
-| `regions/` | PNG captures written by injected actions (`region-*.png`, `search-*.png`). |
+| `captures/` | PNG captures written by injected actions (`capture-*.png`, `search-*.png`, `context-*.png`). |
 | `latency.jsonl` | Written only with `--latency-probe`: `ts`, `frame_ms`, `commit_ms`. |
-| `lolping.log` | Rolling diagnostic log; attach it when reporting a problem. |
+| `DeepPing.log` | Rolling diagnostic log; attach it when reporting a problem. |
 
 ## Documentation
 
@@ -231,7 +231,7 @@ All user data lives in `%APPDATA%\lolping-desktop\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.14, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.15, no game awareness, no
   team or room features, no cross-platform support.
 
 
@@ -241,7 +241,7 @@ DeepPing is portable; there is no installer entry in *Apps & features*.
 
 1. Quit DeepPing from the tray menu.
 2. Run `uninstall_deepping.ps1` (attached to the release) to remove the
-   "Start with Windows" entry and, if you want, `%APPDATA%\lolping-desktop`
+   "Start with Windows" entry and, if you want, `%APPDATA%\DeepPing`
    (settings, ping history, captures).
 3. Delete the unzipped DeepPing folder.
 4. The optional DSH plugin is separate: close DSH and run

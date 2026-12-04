@@ -71,7 +71,7 @@ class CaptureAreaFlowTests(unittest.TestCase):
 
     def test_search_uses_the_selected_rect(self) -> None:
         seen: list[QRect | None] = []
-        self.controller._dsh_open_search = lambda name, point, picked=None: seen.append(picked)
+        self.controller._dsh_open_search = lambda name, point, picked=None, frozen=None: seen.append(picked)
         selected = QRect(10, 20, 400, 300)
         self.controller._pending_dsh = (
             "On My Way", QPoint(30, 40), "", actions.OPEN_SEARCH, selected

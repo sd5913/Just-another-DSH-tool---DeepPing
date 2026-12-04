@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
-from PyQt5.QtCore import QPoint, QRect, Qt, pyqtSignal
-from PyQt5.QtGui import QColor, QFont, QPainter, QPen
+from PyQt5.QtCore import QPoint, QRect, Qt, QTimer, pyqtSignal
+from PyQt5.QtGui import QColor, QFont, QImage, QPainter, QPen
 from PyQt5.QtWidgets import QPushButton, QWidget
+
+from . import i18n
 
 
 class CaptureAreaSelector(QWidget):
@@ -17,9 +19,12 @@ class CaptureAreaSelector(QWidget):
     MIN_WIDTH = 40
     MIN_HEIGHT = 30
 
-    def __init__(self, screen, initial_rect: QRect) -> None:
+    def __init__(
+        self, screen, initial_rect: QRect, frozen: QImage | None = None,
+        parent=None,
+    ) -> None:
         super().__init__(
-            None,
+            parent,
             Qt.FramelessWindowHint | Qt.WindowStaysOnTopHint | Qt.Tool,
         )
         self.setAttribute(Qt.WA_TranslucentBackground, True)
@@ -27,6 +32,7 @@ class CaptureAreaSelector(QWidget):
         self.setFocusPolicy(Qt.StrongFocus)
 
         self._screen = screen
+        self._frozen = frozen
         self._area = screen.geometry()
         self.setGeometry(self._area)
         self._rect = self._clamp(initial_rect)
@@ -36,18 +42,27 @@ class CaptureAreaSelector(QWidget):
         self._anchor = QPoint()
         self._done = False
 
-        self._capture_button = QPushButton("Capture", self)
+        self._capture_button = QPushButton("✓", self)
         self._capture_button.setObjectName("captureButton")
-        self._cancel_button = QPushButton("Cancel", self)
+        self._capture_button.setFixedSize(40, 40)
+        self._capture_button.setToolTip("Capture (Enter)")
+        self._cancel_button = QPushButton("✕", self)
         self._cancel_button.setObjectName("cancelButton")
+        self._cancel_button.setFixedSize(40, 40)
+        self._cancel_button.setToolTip("Cancel (Esc / right click)")
         self.setStyleSheet(
             """
-            QPushButton {
-                background: #101822; color: #e8f2ff; border: 1px solid #4aa8d8;
-                border-radius: 6px; padding: 6px 16px; font: 11pt "Segoe UI";
+            QPushButton#captureButton {
+                background: #ffbe60; color: #08100f; border: 1px solid #ffdf9d;
+                border-radius: 20px; font: bold 17pt "Segoe UI Symbol";
             }
-            QPushButton:hover { background: #183040; }
-            QPushButton#captureButton { border-color: #6fd3ff; }
+            QPushButton#captureButton:hover { background: #ffd58b; }
+            QPushButton#cancelButton {
+                background: rgba(40, 12, 12, 180); color: #ff7a6b;
+                border: 2px solid #ff7a6b; border-radius: 20px;
+                font: bold 15pt "Segoe UI Symbol";
+            }
+            QPushButton#cancelButton:hover { background: rgba(70, 18, 18, 220); }
             """
         )
         self._capture_button.clicked.connect(self._accept)
@@ -69,31 +84,83 @@ class CaptureAreaSelector(QWidget):
     def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
         painter = QPainter(self)
         try:
-            painter.fillRect(self.rect(), QColor(2, 8, 14, 150))
-            painter.setCompositionMode(QPainter.CompositionMode_Clear)
-            painter.fillRect(self._rect, Qt.transparent)
-            painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
+            if self._frozen is not None and not self._frozen.isNull():
+                painter.drawImage(self.rect(), self._frozen)
+                painter.fillRect(self.rect(), QColor(2, 8, 14, 150))
+                painter.save()
+                painter.setClipRect(self._rect)
+                painter.drawImage(self.rect(), self._frozen)
+                painter.restore()
+            else:
+                painter.fillRect(self.rect(), QColor(2, 8, 14, 150))
+                painter.setCompositionMode(QPainter.CompositionMode_Clear)
+                painter.fillRect(self._rect, Qt.transparent)
+                painter.setCompositionMode(QPainter.CompositionMode_SourceOver)
 
-            painter.setPen(QPen(QColor(90, 205, 255, 245), 2))
+            painter.setPen(QPen(QColor(255, 190, 96, 245), 2))
             painter.drawRect(self._rect.adjusted(1, 1, -1, -1))
 
-            painter.setPen(QPen(QColor(90, 205, 255, 245), 1))
+            painter.setPen(QPen(QColor(255, 190, 96, 220), 1))
             painter.setBrush(QColor(9, 20, 30, 235))
             for rect in self._handle_rects().values():
                 painter.drawRect(rect)
 
             painter.setFont(QFont("Consolas", 9))
             painter.setPen(QColor(220, 240, 255, 240))
-            size = f"{self._rect.width()} x {self._rect.height()}"
+            size = f"{self._rect.width()} × {self._rect.height()}"
             label_rect = QRect(
                 self._rect.left(), self._rect.top() - 24,
                 max(120, self._rect.width()), 20,
             )
             painter.drawText(label_rect, Qt.AlignLeft | Qt.AlignVCenter, size)
+
+            strip = self._strip_rect()
+            painter.setBrush(QColor(6, 12, 16, 235))
+            painter.setPen(QPen(QColor(255, 190, 96, 150), 1))
+            painter.drawRoundedRect(strip, 5, 5)
+            painter.setFont(QFont("Consolas", 8))
+            painter.setPen(QColor(170, 220, 235, 170))
             painter.drawText(
-                QRect(18, self._area.height() - 34, self._area.width() - 36, 24),
-                Qt.AlignLeft | Qt.AlignVCenter,
-                "Drag to move, handles to resize  ·  Enter to capture  ·  Esc to cancel",
+                QRect(strip.left() + 18, strip.top() + 14, 280, 16),
+                Qt.AlignVCenter,
+                i18n.tr("DEEP PING // AREA CAPTURE"),
+            )
+            painter.setPen(QColor(150, 225, 255, 110))
+            painter.drawText(
+                QRect(strip.left() + 18, strip.top() + 38, 280, 16),
+                Qt.AlignVCenter,
+                i18n.tr("DRAG  ·  RESIZE"),
+            )
+            painter.setPen(QPen(QColor(150, 225, 255, 45), 1))
+            painter.drawLine(
+                strip.left() + 305, strip.top() + 12,
+                strip.left() + 305, strip.bottom() - 12,
+            )
+            check_center, cross_center = self._button_centers()
+            painter.setFont(QFont("Consolas", 8, QFont.Bold))
+            painter.setPen(QColor(255, 190, 96))
+            painter.drawText(
+                QRect(check_center.x() - 50, check_center.y() + 24, 100, 14),
+                Qt.AlignCenter,
+                i18n.tr("CAPTURE"),
+            )
+            painter.setPen(QColor(255, 122, 107))
+            painter.drawText(
+                QRect(cross_center.x() - 50, cross_center.y() + 24, 100, 14),
+                Qt.AlignCenter,
+                i18n.tr("CANCEL"),
+            )
+            painter.setFont(QFont("Consolas", 7))
+            painter.setPen(QColor(170, 220, 235, 170))
+            painter.drawText(
+                QRect(check_center.x() - 50, strip.bottom() - 17, 100, 12),
+                Qt.AlignCenter,
+                i18n.tr("ENTER"),
+            )
+            painter.drawText(
+                QRect(cross_center.x() - 50, strip.bottom() - 17, 100, 12),
+                Qt.AlignCenter,
+                i18n.tr("ESC"),
             )
         finally:
             painter.end()
@@ -104,7 +171,40 @@ class CaptureAreaSelector(QWidget):
         height = max(self.MIN_HEIGHT, min(rect.height(), self._area.height()))
         left = max(0, min(rect.left(), self._area.width() - width))
         top = max(0, min(rect.top(), self._area.height() - height))
+        rect = QRect(left, top, width, height)
+        # Publish first: _position_controls reads self._rect, and on a fast drag
+        # the caller has not assigned the return value yet.
+        self._rect = rect
+        self._position_controls()
+        return rect
+
+    def _strip_rect(self) -> QRect:
+        height = 86
+        width = max(self._rect.width(), 460)
+        area = self._area
+        left = self._rect.center().x() - width // 2
+        left = max(8, min(left, area.width() - width - 8))
+        top = self._rect.bottom() + 12
+        if top + height > area.height() - 8:
+            top = self._rect.top() - 12 - height
+        top = max(8, min(top, area.height() - height - 8))
         return QRect(left, top, width, height)
+
+    def _button_centers(self) -> tuple[QPoint, QPoint]:
+        strip = self._strip_rect()
+        y = strip.top() + 28
+        cross = QPoint(strip.right() - 60, y)
+        check = QPoint(strip.right() - 150, y)
+        return check, cross
+
+    def _position_controls(self) -> None:
+        if not hasattr(self, "_capture_button"):
+            return
+        check, cross = self._button_centers()
+        self._capture_button.move(check.x() - 20, check.y() - 20)
+        self._cancel_button.move(cross.x() - 20, cross.y() - 20)
+        self._capture_button.raise_()
+        self._cancel_button.raise_()
 
     def _handle_rects(self) -> dict[str, QRect]:
         rect = self._rect
@@ -150,6 +250,9 @@ class CaptureAreaSelector(QWidget):
 
     # ------------------------------------------------------------------ input
     def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        if event.button() == Qt.RightButton:
+            self._cancel()
+            return
         if event.button() != Qt.LeftButton:
             return
         pos = event.pos()
@@ -221,15 +324,11 @@ class CaptureAreaSelector(QWidget):
 
     def resizeEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().resizeEvent(event)
-        self._capture_button.move(self.width() - 250, self.height() - 74)
-        self._cancel_button.move(self.width() - 130, self.height() - 74)
+        self._position_controls()
 
     def showEvent(self, event) -> None:  # noqa: N802 - Qt name
         super().showEvent(event)
-        self._capture_button.raise_()
-        self._cancel_button.raise_()
-        self._capture_button.move(self.width() - 250, self.height() - 74)
-        self._cancel_button.move(self.width() - 130, self.height() - 74)
+        self._position_controls()
         self.setFocus(Qt.OtherFocusReason)
 
     # ------------------------------------------------------------------ result

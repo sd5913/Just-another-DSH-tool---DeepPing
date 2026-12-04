@@ -24,6 +24,7 @@ from PyQt5.QtWidgets import (
     QPlainTextEdit,
     QComboBox,
     QDialog,
+    QFileDialog,
     QDialogButtonBox,
     QFrame,
     QGridLayout,
@@ -43,6 +44,7 @@ from . import dsh_environment
 from .prompting import DEFAULT_DSH_FOLLOWUP_PROMPT
 from .assets import ICON_IDS, resolve_icon
 from .config import DEFAULT_SECTORS, MODIFIER_NAMES, SECTOR_COUNT, THEMES, Config
+from . import i18n
 from .hotkeys import parse_hotkey
 from .overlay import OverlayWindow
 
@@ -445,6 +447,8 @@ class SettingsDialog(QDialog):
             sound_hover_ticks=bool(self._hover_ticks_check.isChecked()),
             toggle_hotkey=self._toggle_hotkey_edit.text().strip().lower().replace(" ", ""),
             open_settings_on_start=bool(self._start_settings_check.isChecked()),
+            ui_language=str(self._language_combo.currentData() or "en"),
+            capture_cache_dir=str(self._cache_edit.text()).strip(),
             start_with_windows=bool(self._autostart_check.isChecked()),
             show_labels=bool(self._labels_check.isChecked()),
             show_icons=bool(self._icons_check.isChecked()),
@@ -518,6 +522,7 @@ class SettingsDialog(QDialog):
         config = self.edited_config()
         self._base_config = config
         self._preview_config = config
+        self._initial_language = str(config.ui_language)
         if self._on_apply is not None:
             self._on_apply(config)
         self._error_label.setText("Applied")
@@ -528,16 +533,10 @@ class SettingsDialog(QDialog):
         self._preview.shutdown()
         self.reject()
 
-    def showEvent(self, event) -> None:  # noqa: N802 - Qt name
-        super().showEvent(event)
-        # Keep this dialog out of screen grabs so the live preview can show the
-        # real desktop underneath it (Windows 10 2004+).
-        try:
-            import ctypes
-
-            ctypes.windll.user32.SetWindowDisplayAffinity(int(self.winId()), 0x11)
-        except Exception:  # pragma: no cover - platform without the API
-            log.debug("WDA_EXCLUDEFROMCAPTURE unavailable", exc_info=True)
+    def reject(self) -> None:
+        language = getattr(self, "_initial_language", "en")
+        i18n.set_language(language)
+        super().reject()
 
     def _build_ui(self) -> None:
         outer = QVBoxLayout(self)
@@ -821,6 +820,29 @@ class SettingsDialog(QDialog):
         layout.addLayout(sound_row)
         return group
 
+    def _on_language_changed(self, _index: int) -> None:
+        i18n.set_language(str(self._language_combo.currentData() or "en"))
+        i18n.apply_language(self)
+        self._refresh_cache_hint()
+
+    def _browse_cache_dir(self) -> None:
+        start = self._cache_edit.text().strip()
+        if not start:
+            from .config import app_data_dir
+
+            start = str(app_data_dir() / "captures")
+        folder = QFileDialog.getExistingDirectory(
+            self, "Choose capture cache folder", start
+        )
+        if folder:
+            self._cache_edit.setText(folder)
+
+    def _refresh_cache_hint(self) -> None:
+        from .intent import capture_cache_path
+
+        path = capture_cache_path(self._cache_edit.text())
+        self._cache_hint.setText(f"{i18n.tr('Current cache:')} {path}")
+
     def _build_system_group(self, parent: QWidget) -> QGroupBox:
         group = QGroupBox("System", parent)
         layout = QVBoxLayout(group)
@@ -854,6 +876,34 @@ class SettingsDialog(QDialog):
 
         self._start_settings_check = QCheckBox("Open settings when DeepPing starts", group)
         layout.addWidget(self._start_settings_check)
+
+        language_row = QHBoxLayout()
+        language_row.addWidget(QLabel("Language:", group))
+        self._language_combo = QComboBox(group)
+        self._language_combo.addItem("English", "en")
+        self._language_combo.addItem("中文", "zh")
+        self._language_combo.currentIndexChanged.connect(self._on_language_changed)
+        language_row.addWidget(self._language_combo, 1)
+        layout.addLayout(language_row)
+
+        cache_row = QHBoxLayout()
+        cache_row.addWidget(QLabel("Capture cache folder:", group))
+        self._cache_edit = QLineEdit(group)
+        self._cache_edit.setPlaceholderText("Default: %APPDATA%\\DeepPing\\captures")
+        self._cache_edit.setToolTip(
+            "Folder for new capture/search/context PNGs. Leave blank for the\n"
+            "default app-data folder. Existing files are not moved."
+        )
+        self._cache_browse = QPushButton("Browse…", group)
+        self._cache_browse.clicked.connect(self._browse_cache_dir)
+        cache_row.addWidget(self._cache_edit, 1)
+        cache_row.addWidget(self._cache_browse)
+        layout.addLayout(cache_row)
+        self._cache_hint = QLabel("", group)
+        self._cache_hint.setWordWrap(True)
+        self._cache_hint.setStyleSheet("color: #9aa4b2; font-size: 9pt;")
+        layout.addWidget(self._cache_hint)
+        self._cache_edit.textChanged.connect(self._refresh_cache_hint)
 
         self._dsh_check = QCheckBox("DSH mode (only injected slices selectable)", group)
         self._dsh_check.setToolTip(
@@ -1071,6 +1121,17 @@ class SettingsDialog(QDialog):
         self._refresh_sector_prompt_rows()
         self._capture_w_spin.setValue(int(config.capture_width))
         self._capture_h_spin.setValue(int(config.capture_height))
+        language_index = self._language_combo.findData(
+            str(getattr(config, "ui_language", "en"))
+        )
+        self._language_combo.blockSignals(True)
+        self._language_combo.setCurrentIndex(language_index if language_index >= 0 else 0)
+        self._language_combo.blockSignals(False)
+        self._cache_edit.setText(str(getattr(config, "capture_cache_dir", "")))
+        i18n.set_language(str(self._language_combo.currentData() or "en"))
+        self._initial_language = str(self._language_combo.currentData() or "en")
+        self._refresh_cache_hint()
+        i18n.apply_language(self)
         self._pick_enemy_check.setChecked(
             bool(getattr(config, "pick_capture_area_enemy", False))
         )

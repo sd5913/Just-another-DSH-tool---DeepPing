@@ -16,6 +16,7 @@ Limitations that are part of the design (see docs/03-design.md):
 from __future__ import annotations
 
 import logging
+import sys
 import threading
 import time
 
@@ -239,9 +240,13 @@ class InputHook:
         # pynput blocks in the constructor when it fails to install a hook, so run
         # the construction and start in a short-lived helper is not needed: the
         # exceptions surface immediately on Windows.
-        self._keyboard_listener = keyboard.Listener(
-            on_press=self._on_press, on_release=self._on_release
-        )
+        listener_kwargs = {
+            "on_press": self._on_press,
+            "on_release": self._on_release,
+        }
+        if sys.platform == "win32":
+            listener_kwargs["win32_event_filter"] = self._win32_key_event_filter
+        self._keyboard_listener = keyboard.Listener(**listener_kwargs)
         self._keyboard_listener.start()
         self._mouse_listener = mouse.Listener(on_click=self._on_click)
         self._mouse_listener.start()
@@ -279,6 +284,25 @@ class InputHook:
                 self._bridge.health_changed.emit(self._listeners_alive())
 
     # -------------------------------------------------------------- callbacks
+    def _win32_key_event_filter(self, msg, data) -> bool:
+        """Swallow Escape while the wheel is open instead of sending it
+        to the focused application."""
+        try:
+            if getattr(data, "vkCode", None) != 0x1B:
+                return True
+            if msg not in (0x0100, 0x0104):  # WM_KEYDOWN / WM_SYSKEYDOWN
+                return True
+            with self._state.lock:
+                active = self._state.wheel_open
+                if active:
+                    self._state.wheel_open = False
+            if active:
+                self._bridge.cancel.emit()
+                return False
+        except Exception:  # pragma: no cover - a hook must never raise
+            log.exception("keyboard filter failed")
+        return True
+
     def _on_press(self, key) -> None:
         try:
             token = _keyboard_token(key)
@@ -336,7 +360,9 @@ class InputHook:
                         self._state.down_at = now
                         emit_down = True
                     elif self._state.wheel_open and not is_trigger:
-                        self._state.wheel_open = False
+                        # Keep the gesture alive: the wheel is still open,
+                        # and a second right-click must reach the app so it
+                        # can cancel the whole wheel.
                         emit_other = True
                 else:
                     if self._state.wheel_open and is_trigger:

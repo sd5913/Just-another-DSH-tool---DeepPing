@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import shutil
 import tempfile
 from dataclasses import asdict, dataclass, field
 
@@ -24,7 +25,8 @@ from .geometry import clamp
 
 log = logging.getLogger(__name__)
 
-APP_NAME = "lolping-desktop"
+APP_NAME = "DeepPing"
+LEGACY_APP_NAME = "lolping-desktop"
 
 MODIFIER_NAMES: tuple[str, ...] = ("ctrl", "alt", "shift", "win")
 MOUSE_BUTTONS: tuple[str, ...] = ("left", "right", "middle", "x1", "x2")
@@ -61,11 +63,32 @@ DEFAULT_SECTOR_ICONS: tuple[str, ...] = (
 )
 
 
-def app_data_dir() -> Path:
-    """Return the per-user data directory, creating it if needed."""
+def _data_root() -> Path:
     base = os.environ.get("APPDATA")
-    root = Path(base) if base else Path.home() / ".config"
+    return Path(base) if base else Path.home() / ".config"
+
+
+def legacy_data_dir() -> Path:
+    """Old lolping-desktop directory, kept for migration and plugin fallback."""
+    return _data_root() / LEGACY_APP_NAME
+
+
+def app_data_dir() -> Path:
+    """Return the per-user data directory, migrating the legacy one once."""
+    root = _data_root()
     path = root / APP_NAME
+    legacy = root / LEGACY_APP_NAME
+    if not path.exists() and legacy.is_dir():
+        try:
+            shutil.copytree(legacy, path, dirs_exist_ok=True)
+            old_log = path / "lolping.log"
+            new_log = path / "DeepPing.log"
+            if old_log.exists() and not new_log.exists():
+                old_log.rename(new_log)
+            (path / "lolping.lock").unlink(missing_ok=True)
+            log.info("migrated data from %s to %s", legacy, path)
+        except OSError:
+            log.warning("could not migrate %s; starting fresh in %s", legacy, path)
     try:
         path.mkdir(parents=True, exist_ok=True)
     except OSError:  # pragma: no cover - only on exotic broken profiles
@@ -141,6 +164,10 @@ class Config:
     #: Show a drag-to-select area after committing these slices.
     pick_capture_area_enemy: bool = False
     pick_capture_area_search: bool = False
+    #: UI language: en or zh; English is the default.
+    ui_language: str = "en"
+    #: Empty means the default app-data captures folder.
+    capture_cache_dir: str = ""
     #: Night mode for the settings window.
     settings_night_mode: bool = False
 
@@ -203,6 +230,12 @@ class Config:
         config.open_settings_on_start = _flag(
             data.get("open_settings_on_start"), config.open_settings_on_start
         )
+        language = data.get("ui_language")
+        if isinstance(language, str) and language.lower() in ("en", "zh"):
+            config.ui_language = language.lower()
+        cache_dir = data.get("capture_cache_dir")
+        if isinstance(cache_dir, str):
+            config.capture_cache_dir = cache_dir.strip()
         config.start_with_windows = _flag(
             data.get("start_with_windows"), config.start_with_windows
         )

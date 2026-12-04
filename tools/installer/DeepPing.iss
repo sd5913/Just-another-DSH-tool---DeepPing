@@ -6,14 +6,14 @@
 ; offline - no dsh CLI and no pnpm resolution.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.14"
+  #define MyAppVersion "0.5.15"
 #endif
 #ifndef MyPluginVersion
   #define MyPluginVersion "0.1.14"
 #endif
 
 #define MyAppName "DeepPing"
-#define MyAppExeName "lolping.exe"
+#define MyAppExeName "DeepPing.exe"
 #define MyAppPublisher "DeepPing contributors"
 #define MyAppURL "https://github.com/sd5913/Just-another-DSH-tool---DeepPing"
 
@@ -50,7 +50,7 @@ Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription:
 Name: "dshplugin"; Description: "Install the optional DeepSeek Harness plugin"; GroupDescription: "DeepSeek Harness:"; Check: DshAvailable
 
 [Files]
-Source: "..\..\build\installer\stage\lolping\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\build\installer\stage\DeepPing\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\build\installer\stage\plugin\*"; DestDir: "{app}\plugin"; Flags: ignoreversion recursesubdirs createallsubdirs
 Source: "..\..\build\installer\stage\lolping-intents-{#MyPluginVersion}.tgz"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\..\build\installer\stage\install_dsh_plugin.ps1"; DestDir: "{app}"; Flags: ignoreversion

@@ -6,7 +6,7 @@ Build it with the wrapper script (recommended) or directly:
     .\.venv-build\Scripts\python.exe -m PyInstaller --noconfirm `
         --distpath dist --workpath build\_work build\lolping.spec
 
-The result is ``dist\\lolping\\lolping.exe`` plus ``dist\\lolping\\_internal\\``.
+The result is ``dist\\DeepPing\\DeepPing.exe`` plus ``dist\\DeepPing\\_internal\\``.
 
 Design notes
 ------------
@@ -32,7 +32,7 @@ from pathlib import Path
 # PyInstaller injects SPECPATH (the directory containing this spec file).
 ROOT = Path(SPECPATH).resolve().parent
 SRC = ROOT / "src"
-APP_NAME = "lolping"
+APP_NAME = "DeepPing"
 ICON_PATH = ROOT / "assets" / "lolping.ico"
 
 # --------------------------------------------------------------------------

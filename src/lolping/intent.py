@@ -13,13 +13,14 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import logging
 from pathlib import Path
 from typing import Any
 
 from PyQt5.QtCore import Qt
 
-from .config import app_data_dir
+from .config import app_data_dir, legacy_data_dir
 
 log = logging.getLogger(__name__)
 
@@ -28,10 +29,27 @@ def intents_path() -> Path:
     return app_data_dir() / "intents.jsonl"
 
 
-def regions_dir() -> Path:
-    path = app_data_dir() / "regions"
-    path.mkdir(parents=True, exist_ok=True)
+def capture_cache_path(custom: str = "") -> Path:
+    """Resolve the configured capture folder without creating it."""
+    text = str(custom or "").strip()
+    if text:
+        return Path(os.path.expandvars(os.path.expanduser(text)))
+    return app_data_dir() / "captures"
+
+
+def captures_dir(custom: str = "") -> Path:
+    path = capture_cache_path(custom)
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        path = app_data_dir() / "captures"
+        path.mkdir(parents=True, exist_ok=True)
     return path
+
+
+def regions_dir() -> Path:
+    """Compatibility alias for older callers; new evidence goes to captures/."""
+    return captures_dir()
 
 
 def append_intent(record: dict[str, Any], path: Path | None = None) -> Path:
@@ -39,6 +57,15 @@ def append_intent(record: dict[str, Any], path: Path | None = None) -> Path:
     target = Path(path) if path is not None else intents_path()
     target.parent.mkdir(parents=True, exist_ok=True)
     payload = json.dumps(record, ensure_ascii=False) + "\n"
+    # Old plugin builds watch the legacy file. Mirror while it exists so a
+    # routine upgrade does not silently break an installed lolping-intents.
+    legacy = legacy_data_dir() / "intents.jsonl"
+    if path is None and legacy != target and legacy.exists():
+        try:
+            with legacy.open("a", encoding="utf-8") as handle:
+                handle.write(payload)
+        except OSError:
+            pass
     with open(target, "a", encoding="utf-8") as handle:
         handle.write(payload)
     return target
@@ -100,6 +127,31 @@ def capture_rect(screen, rect: tuple[int, int, int, int], destination: Path) -> 
     if pixmap.isNull():
         return False
     return pixmap.save(str(destination), "PNG")
+
+
+def crop_frozen(screen, frozen, rect: tuple[int, int, int, int], destination: Path) -> bool:
+    """Save a logical screen rectangle from a frozen full-screen QImage."""
+    from PyQt5.QtGui import QImage
+
+    if frozen is None or screen is None:
+        return False
+    if not isinstance(frozen, QImage) or frozen.isNull():
+        return False
+    x, y, width, height = (int(value) for value in rect)
+    area = screen.geometry()
+    dpr = max(1.0, float(screen.devicePixelRatio() or 1.0))
+    left = int(round((x - area.x()) * dpr))
+    top = int(round((y - area.y()) * dpr))
+    right = int(round(left + width * dpr))
+    bottom = int(round(top + height * dpr))
+    left = max(0, min(left, frozen.width()))
+    top = max(0, min(top, frozen.height()))
+    right = max(left, min(right, frozen.width()))
+    bottom = max(top, min(bottom, frozen.height()))
+    if right <= left or bottom <= top:
+        return False
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    return bool(frozen.copy(left, top, right - left, bottom - top).save(str(destination), "PNG"))
 
 
 def capture_widget_centered(

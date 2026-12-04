@@ -18,9 +18,15 @@ import { join } from "node:path";
 /** Default location of the log, matching lolping's `intent.intents_path()`. */
 export function intentsPath(override) {
   if (override) return override;
-  const appData = process.env.APPDATA;
-  if (appData) return join(appData, "lolping-desktop", "intents.jsonl");
-  return join(homedir(), "lolping-desktop", "intents.jsonl");
+  const appData = process.env.APPDATA || join(homedir(), ".config");
+  const current = join(appData, "DeepPing", "intents.jsonl");
+  const legacy = join(appData, "lolping-desktop", "intents.jsonl");
+  // A fresh install may not have created the directory yet: watch the new
+  // path. During migration, prefer it once it exists; older plugin builds
+  // still watch the legacy mirrored file.
+  if (existsSync(join(appData, "DeepPing"))) return current;
+  if (existsSync(legacy)) return legacy;
+  return current;
 }
 
 /** Parse the whole log, skipping malformed lines (lolping may be mid-write). */

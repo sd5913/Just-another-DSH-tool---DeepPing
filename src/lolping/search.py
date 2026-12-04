@@ -68,7 +68,8 @@ def should_auto_paste(previous: int, current: int, title: str) -> bool:
     """Paste only when the foreground window is a browser (never a game)."""
     if current == 0:
         return False
-    if "lolping" in (title or "").lower():
+    lowered = (title or "").lower()
+    if "deepping" in lowered or "deep ping" in lowered or "lolping" in lowered:
         return False
     if looks_like_browser(title):
         return True

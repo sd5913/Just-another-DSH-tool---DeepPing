@@ -52,7 +52,7 @@ from PyQt5.QtGui import (
 )
 from PyQt5.QtWidgets import QWidget
 
-from . import actions, assets, dsh_environment, geo, window_context
+from . import actions, assets, dsh_environment, geo, i18n, window_context
 from .config import Config
 from .jarvis import JarvisRenderer
 from .geometry import (
@@ -226,7 +226,7 @@ class OverlayWindow(QWidget):
         self.setAttribute(Qt.WA_ShowWithoutActivating, True)
         self.setAttribute(Qt.WA_NoSystemBackground, True)
         self.setFocusPolicy(Qt.NoFocus)
-        self.setWindowTitle("lolping overlay")
+        self.setWindowTitle("DeepPing capture overlay")
         # Not setting WA_TransparentForMouseEvents: the window must swallow the
         # click that opened it so the game/app below does not also react.
 
@@ -1021,6 +1021,10 @@ class OverlayWindow(QWidget):
         finally:
             painter.restore()
 
+    def choice_dismissed(self) -> bool:
+        """True when right-click dismissed the submenu for this sector."""
+        return self._choice_blocked_sector >= 0
+
     def escape_choice(self) -> bool:
         """Leave the secondary options but keep the wheel open.
 
@@ -1122,7 +1126,7 @@ class OverlayWindow(QWidget):
                 )
                 painter.drawRoundedRect(rect, 4.0, 4.0)
                 painter.setFont(QFont("Consolas", 10, QFont.Bold))
-                label = "NEW SESSION" if choice == "new" else "CURRENT SESSION"
+                label = i18n.tr("NEW SESSION") if choice == "new" else i18n.tr("CURRENT SESSION")
                 painter.setPen(white if hovered else QColor(214, 220, 230, 230))
                 painter.drawText(
                     rect.adjusted(10, 7, -8, 0), Qt.AlignTop | Qt.AlignLeft, label
@@ -1813,6 +1817,17 @@ class OverlayManager(QObject):
             return False
         try:
             return bool(active.escape_choice())
+        except RuntimeError:  # pragma: no cover - window died
+            self._active = None
+            return False
+
+    def choice_dismissed(self) -> bool:
+        """Whether the active wheel has a right-click-dismissed submenu."""
+        active = self._active
+        if active is None:
+            return False
+        try:
+            return bool(active.choice_dismissed())
         except RuntimeError:  # pragma: no cover - window died
             self._active = None
             return False

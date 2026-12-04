@@ -37,7 +37,7 @@ All commands are Windows PowerShell, run from the repository root
 
 Output of the build:
 
-* `dist\lolping\lolping.exe` — the application (one-folder build),
+* `dist\lolping\DeepPing.exe` — the application (one-folder build),
 * `dist\lolping\_internal\` — Python runtime, Qt5 DLLs and Qt plugins,
 * `release\lolping-<version>-win64.zip` — the distributable archive,
 * `release\lolping-<version>-win64.zip.sha256` — SHA256 checksum.
@@ -54,7 +54,7 @@ The release zip is ignored by git; it is an artifact, not source.
 * Visual Studio Build Tools are **not** needed: PyQt5, pynput and PyInstaller
   install from wheels.
 * No administrator rights. Everything is per-user: the virtual environment
-  lives in the repository, and the app writes to `%APPDATA%\lolping-desktop`.
+  lives in the repository, and the app writes to `%APPDATA%\DeepPing`.
 * Network access for `pip install` on the build machine (the app itself never
   uses the network; DSH-mode searches only hand URLs to the default browser).
 
@@ -106,10 +106,10 @@ visible desktop when `QT_QPA_PLATFORM=offscreen` is set.
 
 | What | Path |
 | --- | --- |
-| Config | `%APPDATA%\lolping-desktop\config.json` |
-| Ping history | `%APPDATA%\lolping-desktop\pings.jsonl` |
-| Latency probe log | `%APPDATA%\lolping-desktop\latency.jsonl` |
-| Application log | `%APPDATA%\lolping-desktop\lolping.log` (rotating, 3 × 512 KB) |
+| Config | `%APPDATA%\DeepPing\config.json` |
+| Ping history | `%APPDATA%\DeepPing\pings.jsonl` |
+| Latency probe log | `%APPDATA%\DeepPing\latency.jsonl` |
+| Application log | `%APPDATA%\DeepPing\DeepPing.log` (rotating, 3 × 512 KB) |
 
 Never write state next to the executable: a one-folder build's `_internal`
 directory is owned by the installer/zip, and an installed copy may live under
@@ -166,7 +166,7 @@ python -m lolping --latency-probe     # leave it running, do ~20 pings
 python tools\latency_report.py
 ```
 
-The analyser reads `%APPDATA%\lolping-desktop\latency.jsonl` (override with
+The analyser reads `%APPDATA%\DeepPing\latency.jsonl` (override with
 `--path`, `-` reads stdin), skips malformed/truncated lines, prints
 n/min/median/p90/p95/p99/max for both `frame_ms` and `commit_ms`, a
 ready-to-paste Markdown table, and a PASS/FAIL verdict for the AC.
@@ -226,8 +226,8 @@ The script itself is compatible with both PowerShell 5.1 and 7.
        --distpath dist --workpath build\_work build\lolping.spec
    ```
 
-7. Copies `README.md` and `LICENSE` (if present) next to `lolping.exe`.
-8. Runs `dist\lolping\lolping.exe --self-test` with `QT_QPA_PLATFORM=offscreen`
+7. Copies `README.md` and `LICENSE` (if present) next to `DeepPing.exe`.
+8. Runs `dist\lolping\DeepPing.exe --self-test` with `QT_QPA_PLATFORM=offscreen`
    and fails the build if the exit code is not 0. A windowed exe has no
    console, so the exit code is the only signal; this catches packaging errors
    such as missing hidden imports before the zip is published.
@@ -333,13 +333,13 @@ name from `__version__`, so a stale `__version__` produces a misleading zip.
 ```
 lolping-0.3.4-win64.zip
 └── lolping/
-    ├── lolping.exe          windowed executable, no console
+    ├── DeepPing.exe          windowed executable, no console
     ├── README.md            copied by build.ps1
     ├── LICENSE              copied by build.ps1 (when the file exists)
     └── _internal/           Python runtime, Qt5 DLLs, Qt plugins, PyQt5, pynput
 ```
 
-Users extract the zip and run `lolping\lolping.exe`. There is no installer and
+Users extract the zip and run `lolping\DeepPing.exe`. There is no installer and
 no registry write at install time; the only registry use is the optional
 per-user `Run` key for "start with Windows" (toggled from Settings).
 
@@ -408,15 +408,15 @@ scanning on the build machine, rebuild, and re-enable it afterwards.
 | Symptom | Cause / fix |
 | --- | --- |
 | Frozen app starts but the global hook never fires | pynput loads `pynput.keyboard._win32` / `pynput.mouse._win32` lazily inside a helper, so static analysis misses them. They are listed in `hiddenimports` in `build\lolping.spec`; if a future pynput release adds another backend module, add it there and rebuild with `-Clean`. |
-| Frozen app dies instantly after a dialog | `--windowed` has no stdout. Check `%APPDATA%\lolping-desktop\lolping.log`; run the source version with `--debug`; or run `dist\lolping\lolping.exe --self-test` from a console with `QT_QPA_PLATFORM=offscreen` and inspect the exit code. |
+| Frozen app dies instantly after a dialog | `--windowed` has no stdout. Check `%APPDATA%\DeepPing\DeepPing.log`; run the source version with `--debug`; or run `dist\lolping\DeepPing.exe --self-test` from a console with `QT_QPA_PLATFORM=offscreen` and inspect the exit code. |
 | A traceback dialog appears on launch | `disable_windowed_traceback=False` keeps PyInstaller's error dialog. Read the first exception in the dialog, then reproduce with `python -m lolping --debug`. |
-| Config/log files written next to the exe | The app must use `%APPDATA%\lolping-desktop` (it does). Writing into the install folder fails for non-admin users and is wiped by zip upgrades. |
+| Config/log files written next to the exe | The app must use `%APPDATA%\DeepPing` (it does). Writing into the install folder fails for non-admin users and is wiped by zip upgrades. |
 | "Failed to execute script 'lolping'"? | Usually a missing hidden import or a module the analyser excluded. Rebuild with `-Clean`, then compare `build\_work\lolping\warn-lolping.txt`. |
 | Frozen app uses a stale description/size | PyInstaller caches analysis in `build\_work`; always `-Clean` after changing the spec, hidden imports or the Python version. |
 | `running scripts is disabled on this system` | `powershell -NoProfile -ExecutionPolicy Bypass -File .\build\build.ps1` (or `pwsh -NoProfile -ExecutionPolicy Bypass -File ...`); alternatively change the policy for the current user. |
 | `pip` cannot find PyQt5/PyInstaller on 3.14 | Use the Python 3.12 fallback (section 6). |
 | Build path with non-ASCII characters fails deep inside PyInstaller | Keep the checkout at an ASCII path such as `C:\dev\Just-another-DSH-tool---DeepPing`; some tooling still mishandles CJK paths. |
-| `lolping.exe` starts a second copy but nothing appears | By design: the single-instance guard exits the second copy. Close the tray icon first. |
+| `DeepPing.exe` starts a second copy but nothing appears | By design: the single-instance guard exits the second copy. Close the tray icon first. |
 | `--self-test` hangs in the build | A modal error dialog is waiting; the script kills the process after 120 s and fails. Reproduce from a console to read the dialog. |
 
 Build artifacts (`dist\`, `build\_work\`, `release\`, `.venv-build\`) must stay
@@ -435,10 +435,10 @@ Run every line from the repository root and keep the output for the report.
       instance running).
 - [ ] `.\build\build.ps1 -Clean` prints `Build succeeded.` and the frozen
       self-test passed.
-- [ ] `dist\lolping\lolping.exe` starts on a clean-ish Windows machine, shows
+- [ ] `dist\lolping\DeepPing.exe` starts on a clean-ish Windows machine, shows
       the tray icon, opens the wheel and commits a ping.
 - [ ] Settings dialog opens, changes persist to
-      `%APPDATA%\lolping-desktop\config.json`, "start with Windows" can be toggled.
+      `%APPDATA%\DeepPing\config.json`, "start with Windows" can be toggled.
 - [ ] `--latency-probe` run + `python tools\latency_report.py` gives
       `PASS` for p95 `frame_ms` <= 50 ms; paste the Markdown table and verdict
       into the report.
@@ -463,7 +463,7 @@ $env:PYTHONPATH = "src"
 .\.venv-build\Scripts\python.exe -m PyInstaller --noconfirm --distpath dist --workpath build\_work build\lolping.spec
 Copy-Item README.md dist\lolping\
 $env:QT_QPA_PLATFORM = "offscreen"
-.\dist\lolping\lolping.exe --self-test   # expect exit code 0
+.\dist\lolping\DeepPing.exe --self-test   # expect exit code 0
 Compress-Archive -Path dist\lolping -DestinationPath release\lolping-0.3.4-win64.zip
 ```
 

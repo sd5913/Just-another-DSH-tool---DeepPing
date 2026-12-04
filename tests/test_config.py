@@ -278,3 +278,17 @@ if __name__ == "__main__":
         self.assertEqual(config.dsh_followup_prompt, custom)
         self.assertEqual(config.to_dict()["dsh_followup_prompt"], custom)
         self.assertIn("[DeepPing ping:", Config().dsh_followup_prompt)
+
+    def test_capture_cache_dir_round_trips(self) -> None:
+        path = r"D:\DeepPing\captures"
+        config = Config.from_dict({"capture_cache_dir": path})
+        self.assertEqual(config.capture_cache_dir, path)
+        self.assertEqual(config.to_dict()["capture_cache_dir"], path)
+        self.assertEqual(Config().capture_cache_dir, "")
+
+    def test_ui_language_defaults_to_english(self) -> None:
+        self.assertEqual(Config().ui_language, "en")
+        config = Config.from_dict({"ui_language": "zh"})
+        self.assertEqual(config.ui_language, "zh")
+        self.assertEqual(config.to_dict()["ui_language"], "zh")
+        self.assertEqual(Config.from_dict({"ui_language": "fr"}).ui_language, "en")

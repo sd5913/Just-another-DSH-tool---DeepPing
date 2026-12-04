@@ -113,12 +113,25 @@ class TestCancelPaths(HookTestBase):
         self.hook._on_press(keyboard.Key.esc)
         self.assertEqual(self.kinds(), ["down", "cancel"])
 
-    def test_right_click_cancels_and_suppresses_commit(self) -> None:
+    def test_right_clicks_reach_the_app_until_the_trigger_is_released(self) -> None:
         self.tap_alt()
         self.click(pressed=True)
         self.click(pressed=True, button="right")
-        self.click(pressed=False)  # left release after a cancel must be silent
-        self.assertEqual(self.kinds(), ["down", "other"])
+        self.click(pressed=True, button="right")
+        self.click(pressed=False)
+        # The app decides first-right-click = dismiss submenu, second = cancel.
+        self.assertEqual(self.kinds(), ["down", "other", "other", "up"])
+
+    def test_escape_filter_swallows_the_key_and_cancels(self) -> None:
+        from types import SimpleNamespace
+
+        self.tap_alt()
+        self.click(pressed=True)
+        allowed = self.hook._win32_key_event_filter(
+            0x0100, SimpleNamespace(vkCode=0x1B)
+        )
+        self.assertFalse(allowed)
+        self.assertEqual(self.kinds(), ["down", "cancel"])
 
     def test_cancel_then_trigger_again_works(self) -> None:
         self.tap_alt()

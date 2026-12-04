@@ -6,7 +6,7 @@
 ## Why
 
 lolping is a desktop ping wheel. In DSH mode, slices with an injected action
-write one JSON line to `%APPDATA%\lolping-desktop\intents.jsonl` (plus a PNG for
+write one JSON line to `%APPDATA%\DeepPing\intents.jsonl` (plus a PNG for
 `capture_region`). This bundle is the DSH side of that bridge: it lets the agent
 read those intents and act on the captured region.
 
@@ -42,7 +42,7 @@ lolping (PyQt5)                         DSH (Harness profile)
 
 ```json
 {
-  "path": "C:/Users/x/AppData/Roaming/lolping-desktop/intents.jsonl",
+  "path": "C:/Users/x/AppData/Roaming/DeepPing/intents.jsonl",
   "count": 1,
   "intents": [
     {
@@ -52,7 +52,7 @@ lolping (PyQt5)                         DSH (Harness profile)
       "action": "capture_region",
       "x": 826, "y": 237,
       "region": [506, 57, 640, 360],
-      "screenshot": "C:/Users/x/AppData/Roaming/lolping-desktop/regions/region-*.png",
+      "screenshot": "C:/Users/x/AppData/Roaming/DeepPing/captures/capture-*.png",
       "text": "", "score": 0, "mode": "image"
     }
   ]
@@ -103,7 +103,7 @@ window outline.
 
 Enable **Settings -> DSH -> Allow agent tools** (default off). DeepPing then starts
 a loopback HTTP bridge on `127.0.0.1` and writes `bridge.json` (port, random token,
-pid) under `%APPDATA%\lolping-desktop\`. The bridge is read-only:
+pid) under `%APPDATA%\DeepPing\`. The bridge is read-only:
 
 | Tool | Behaviour |
 | --- | --- |
@@ -189,7 +189,7 @@ write-back to lolping yet. Set `autoFollowup: false` to keep the tool read-only.
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `intentsPath` | `%APPDATA%\lolping-desktop\intents.jsonl` | override for tests or a custom app-data dir |
+| `intentsPath` | `%APPDATA%\DeepPing\intents.jsonl` | override for tests or a custom app-data dir |
 | `watch` | `true` | tail the log and log new intents (stays quiet when the file is absent) |
 | `autoFollowup` | `true` | hand new Enemy Missing captures to the newest live DSH session |
 
