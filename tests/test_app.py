@@ -176,32 +176,23 @@ class TestTriggerSwitchSync(unittest.TestCase):
         self.dialog._sync_trigger_switch()
         self.assertFalse(self.dialog._trigger_switch.isChecked())
 
-    def test_the_trigger_control_is_a_slider(self) -> None:
-        from PyQt5.QtWidgets import QSlider
+    def test_the_trigger_control_is_a_switch(self) -> None:
+        from PyQt5.QtWidgets import QCheckBox
 
-        self.assertIsInstance(self.dialog._trigger_switch, QSlider)
+        self.assertIsInstance(self.dialog._trigger_switch, QCheckBox)
 
-    def test_a_mouse_click_on_the_left_of_the_slider_turns_pings_off(self) -> None:
-        from PyQt5.QtCore import QPoint, Qt
-        from PyQt5.QtTest import QTest
-
-        self.dialog.show()
-        QApplication.processEvents()
+    def test_a_switch_click_turns_pings_off(self) -> None:
         switch = self.dialog._trigger_switch
-        QTest.mouseClick(
-            switch,
-            Qt.LeftButton,
-            Qt.NoModifier,
-            QPoint(4, switch.height() // 2),
-        )
+        switch.click()
         QApplication.processEvents()
         self.assertEqual(self.calls, [False])
+        self.assertEqual(self.dialog._trigger_state.text(), 'Off')
 
     def test_wheel_over_a_slider_scrolls_the_page(self) -> None:
         from PyQt5.QtCore import QPoint, QPointF, Qt
         from PyQt5.QtGui import QWheelEvent
 
-        slider = self.dialog._trigger_switch
+        slider = self.dialog._radius_slider
         bar = self.dialog._scroll.verticalScrollBar()
         before_value = slider.value()
         before_scroll = bar.value()

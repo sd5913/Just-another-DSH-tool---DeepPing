@@ -67,7 +67,7 @@ _ZH: dict[str, str] = {
     "Cancel": "取消",
     "Save": "保存",
     # combo values
-    "Off": "关闭",
+    "Off": "关",
     "On": "开",
     "Off (default)": "关闭（默认）",
     "Auto (only when the focus crop is uninformative)": "自动（仅在聚焦图无信息时）",

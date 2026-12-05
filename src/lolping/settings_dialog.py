@@ -18,7 +18,7 @@ from typing import Callable
 import time
 
 from PyQt5.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
-from PyQt5.QtGui import QColor, QFont, QGuiApplication, QIntValidator, QPainter, QPixmap
+from PyQt5.QtGui import QColor, QFont, QGuiApplication, QIntValidator, QPainter, QPen, QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
     QPlainTextEdit,
@@ -49,6 +49,18 @@ from .hotkeys import parse_hotkey
 from .overlay import OverlayWindow
 
 log = logging.getLogger(__name__)
+
+_SLIDER_QSS = """
+QSlider::groove:horizontal { height: 4px; background: #8a8f98; border-radius: 2px; }
+QSlider::sub-page:horizontal { background: #3b9eff; border-radius: 2px; }
+QSlider::add-page:horizontal { background: #8a8f98; border-radius: 2px; }
+QSlider::handle:horizontal { width: 14px; margin: -7px 0; border-radius: 9px;
+                             background: #3b9eff; border: 4px solid #2b3038; }
+QSlider::handle:horizontal:hover { background: #63b3ff; }
+QSlider::handle:horizontal:disabled { background: #6b7280; border-color: #24282e; }
+QSlider::sub-page:horizontal:disabled { background: #4a515b; }
+QSlider::add-page:horizontal:disabled { background: #3a4048; }
+"""
 
 _NIGHT_QSS = """
 QDialog, QWidget { background-color: #14161b; color: #e6e9ef; }
@@ -287,64 +299,56 @@ _VOLUME_MIN = 0
 _VOLUME_MAX = 100
 
 
-class ToggleSlider(QSlider):
-    """Two-position slider used for the live ping-wheel on/off control."""
-
-    toggled = pyqtSignal(bool)
+class ToggleSwitch(QCheckBox):
+    """Pill-shaped on/off switch with an iOS-like blue track."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(Qt.Horizontal, parent)
-        self.setRange(0, 1)
-        self.setSingleStep(1)
-        self.setPageStep(1)
-        self.setTickPosition(QSlider.TicksBelow)
-        self.setTickInterval(1)
-        self.setFixedWidth(150)
+        super().__init__(parent)
         self.setCursor(Qt.PointingHandCursor)
+        self.setFixedSize(46, 26)
         self.setToolTip(
             "Turn the ping wheel trigger on or off. This is the same state as the "
             "pause hotkey and the tray entry, and it applies immediately - Cancel "
             "does not undo it."
         )
-        self.setValue(1)
-        self.valueChanged.connect(self._on_value_changed)
 
-    def _on_value_changed(self, value: int) -> None:
-        self.toggled.emit(bool(value))
+    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
+        painter = QPainter(self)
+        try:
+            painter.setRenderHint(QPainter.Antialiasing, True)
+            radius = self.height() / 2.0
+            if self.isChecked():
+                track = QColor(59, 158, 255)
+                border = QColor(59, 158, 255)
+                knob = QColor(28, 30, 34)
+            else:
+                track = QColor(30, 32, 36)
+                border = QColor(190, 196, 204)
+                knob = QColor(190, 196, 204)
+            if not self.isEnabled():
+                track.setAlpha(110)
+                border.setAlpha(110)
+                knob.setAlpha(110)
+            painter.setPen(QPen(border, 1.2))
+            painter.setBrush(track)
+            painter.drawRoundedRect(
+                QRectF(0.6, 0.6, float(self.width()) - 1.2, float(self.height()) - 1.2),
+                radius,
+                radius,
+            )
+            knob_radius = radius - 4.0
+            centre = self.width() - radius if self.isChecked() else radius
+            painter.setPen(Qt.NoPen)
+            painter.setBrush(knob)
+            painter.drawEllipse(QPointF(centre, radius), knob_radius, knob_radius)
+        finally:
+            painter.end()
 
-    def _set_from_position(self, x: int) -> None:
-        self.setValue(1 if x >= self.width() // 2 else 0)
+    def hitButton(self, pos: QPoint) -> bool:  # noqa: N802 - Qt name
+        return self.rect().contains(pos)
 
-    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt name
-        if event.button() == Qt.LeftButton:
-            self._dragging = True
-            self.setSliderDown(True)
-            self._set_from_position(event.x())
-            event.accept()
-            return
-        super().mousePressEvent(event)
-
-    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt name
-        if getattr(self, "_dragging", False):
-            self._set_from_position(event.x())
-            event.accept()
-            return
-        super().mouseMoveEvent(event)
-
-    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt name
-        if getattr(self, "_dragging", False):
-            self._dragging = False
-            self.setSliderDown(False)
-            self._set_from_position(event.x())
-            event.accept()
-            return
-        super().mouseReleaseEvent(event)
-
-    def isChecked(self) -> bool:  # noqa: N802 - QCheckBox-compatible API
-        return self.value() == 1
-
-    def setChecked(self, checked: bool) -> None:  # noqa: N802 - Qt name
-        self.setValue(1 if checked else 0)
+    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
+        return QSize(46, 26)
 
 
 class SettingsDialog(QDialog):
@@ -515,7 +519,7 @@ class SettingsDialog(QDialog):
     # ------------------------------------------------------------------ preview
     def _set_night_mode(self, enabled: bool) -> None:
         self._night_mode = bool(enabled)
-        self.setStyleSheet(_NIGHT_QSS if self._night_mode else "")
+        self.setStyleSheet((_NIGHT_QSS if self._night_mode else "") + _SLIDER_QSS)
 
     def _refresh_preview(self) -> None:
         try:
@@ -601,6 +605,7 @@ class SettingsDialog(QDialog):
         for widget in self.findChildren((QSlider, QComboBox, QSpinBox)):
             widget.installEventFilter(self)
 
+        self.setStyleSheet(_SLIDER_QSS)
         bottom_row = QHBoxLayout()
         self._reset_button = QPushButton("Reset to defaults", self)
         bottom_row.addWidget(self._reset_button)
@@ -841,6 +846,7 @@ class SettingsDialog(QDialog):
     def _on_language_changed(self, _index: int) -> None:
         i18n.set_language(str(self._language_combo.currentData() or "en"))
         i18n.apply_language(self)
+        self._refresh_trigger_state()
         self._refresh_cache_hint()
 
     def _browse_cache_dir(self) -> None:
@@ -867,11 +873,11 @@ class SettingsDialog(QDialog):
 
         trigger_row = QHBoxLayout()
         trigger_row.addWidget(QLabel("Ping wheel enabled", group))
-        trigger_row.addWidget(QLabel("Off", group))
-        self._trigger_switch = ToggleSlider(group)
-        trigger_row.addWidget(self._trigger_switch, 0, Qt.AlignLeft)
-        trigger_row.addWidget(QLabel("On", group))
         trigger_row.addStretch(1)
+        self._trigger_state = QLabel("On", group)
+        trigger_row.addWidget(self._trigger_state)
+        self._trigger_switch = ToggleSwitch(group)
+        trigger_row.addWidget(self._trigger_switch)
         layout.addLayout(trigger_row)
 
         hotkey_row = QHBoxLayout()
@@ -1113,6 +1119,7 @@ class SettingsDialog(QDialog):
         self._sound_check.setChecked(bool(config.sound_enabled))
         self._toggle_hotkey_edit.setText(str(config.toggle_hotkey))
         self._sync_trigger_switch()
+        self._refresh_trigger_state()
         self._autostart_check.setChecked(bool(config.start_with_windows))
         self._labels_check.setChecked(bool(config.show_labels))
         self._dsh_check.setChecked(bool(config.dsh_mode))
@@ -1220,9 +1227,17 @@ class SettingsDialog(QDialog):
 
     def _on_trigger_switch_toggled(self, enabled: bool) -> None:
         """Forward a user toggle to the application (ignoring programmatic ones)."""
+        self._refresh_trigger_state()
         if self._updating_switch or self._pause_toggled is None:
             return
         self._pause_toggled(bool(enabled))
+
+    def _refresh_trigger_state(self) -> None:
+        if not hasattr(self, "_trigger_state"):
+            return
+        self._trigger_state.setText(
+            i18n.tr("On" if self._trigger_switch.isChecked() else "Off")
+        )
 
     def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt name
         if event.type() == QEvent.Wheel and isinstance(
@@ -1247,6 +1262,7 @@ class SettingsDialog(QDialog):
             self._trigger_switch.setChecked(enabled)
         finally:
             self._updating_switch = False
+        self._refresh_trigger_state()
 
     # ---------------------------------------------------------------- validation
     def _validate(self) -> str | None:

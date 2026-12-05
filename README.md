@@ -34,7 +34,7 @@ contains no Riot Games assets and no binary media files.
 ## Download
 
 **Windows v0.5.15** - `DeepPing-Setup-0.5.15.exe`, 26.8 MB, SHA-256
-`499b8675738be4a816f5af456409211777aad3f32f61ac3e7360263ce0b567c0`.
+`581e9f5a9d49f63c75481ed53c502037dcdd175cd8da1170a7595413c2c66b88`.
 Run the installer; it is per-user (no administrator rights), installs to
 `%LOCALAPPDATA%\Programs\DeepPing`, and creates Start Menu shortcuts. If
 DeepSeek Harness is installed, the optional DSH plugin is bundled and installed

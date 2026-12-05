@@ -41,7 +41,8 @@ class TestSettingsLive(unittest.TestCase):
         self.dialog._night_check.setChecked(True)
         self.assertIn("background-color: #14161b", self.dialog.styleSheet())
         self.dialog._night_check.setChecked(False)
-        self.assertEqual(self.dialog.styleSheet(), "")
+        self.assertNotIn("background-color: #14161b", self.dialog.styleSheet())
+        self.assertIn("QSlider::groove:horizontal", self.dialog.styleSheet())
 
     def test_apply_keeps_the_dialog_open_and_calls_back(self) -> None:
         self.dialog._dsh_check.setChecked(True)
