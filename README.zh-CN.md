@@ -27,7 +27,7 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 ## 下载
 
 **Windows v0.5.15** —— `DeepPing-Setup-0.5.15.exe`，26.8 MB，SHA-256
-`c4ae97ea8dfa3ae2e4c06e7a15c55b2a2b527ddd273b7f4084c81484e389f5db`。
+`499b8675738be4a816f5af456409211777aad3f32f61ac3e7360263ce0b567c0`。
 运行安装器即可：按当前用户安装（无需管理员权限），默认装到
 `%LOCALAPPDATA%\Programs\DeepPing`，并创建开始菜单快捷方式。如果检测到
 DeepSeek Harness，可选 DSH 插件已内嵌在同一文件中并自动安装。exe 未签名，

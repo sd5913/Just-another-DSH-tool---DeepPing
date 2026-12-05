@@ -176,9 +176,12 @@ class TestTriggerSwitchSync(unittest.TestCase):
         self.dialog._sync_trigger_switch()
         self.assertFalse(self.dialog._trigger_switch.isChecked())
 
-    def test_a_mouse_click_on_the_pill_toggles(self) -> None:
-        # The native QCheckBox hit area is only the small indicator, so clicking
-        # the right-hand side of the custom-drawn pill must still work.
+    def test_the_trigger_control_is_a_slider(self) -> None:
+        from PyQt5.QtWidgets import QSlider
+
+        self.assertIsInstance(self.dialog._trigger_switch, QSlider)
+
+    def test_a_mouse_click_on_the_left_of_the_slider_turns_pings_off(self) -> None:
         from PyQt5.QtCore import QPoint, Qt
         from PyQt5.QtTest import QTest
 
@@ -189,10 +192,33 @@ class TestTriggerSwitchSync(unittest.TestCase):
             switch,
             Qt.LeftButton,
             Qt.NoModifier,
-            QPoint(switch.width() - 4, switch.height() // 2),
+            QPoint(4, switch.height() // 2),
         )
         QApplication.processEvents()
         self.assertEqual(self.calls, [False])
+
+    def test_wheel_over_a_slider_scrolls_the_page(self) -> None:
+        from PyQt5.QtCore import QPoint, QPointF, Qt
+        from PyQt5.QtGui import QWheelEvent
+
+        slider = self.dialog._trigger_switch
+        bar = self.dialog._scroll.verticalScrollBar()
+        before_value = slider.value()
+        before_scroll = bar.value()
+        event = QWheelEvent(
+            QPointF(5.0, 5.0),
+            QPointF(5.0, 5.0),
+            QPoint(0, 0),
+            QPoint(0, -120),
+            Qt.NoButton,
+            Qt.NoModifier,
+            Qt.NoScrollPhase,
+            False,
+        )
+        QApplication.sendEvent(slider, event)
+        QApplication.processEvents()
+        self.assertEqual(slider.value(), before_value)
+        self.assertGreater(bar.value(), before_scroll)
 
     def test_a_user_toggle_is_forwarded(self) -> None:
         self.dialog._trigger_switch.setChecked(False)

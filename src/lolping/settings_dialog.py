@@ -17,7 +17,7 @@ from typing import Callable
 
 import time
 
-from PyQt5.QtCore import QPoint, QPointF, QRectF, QSize, Qt, QTimer
+from PyQt5.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt, QTimer, pyqtSignal
 from PyQt5.QtGui import QColor, QFont, QGuiApplication, QIntValidator, QPainter, QPixmap
 from PyQt5.QtWidgets import (
     QCheckBox,
@@ -287,50 +287,64 @@ _VOLUME_MIN = 0
 _VOLUME_MAX = 100
 
 
-class ToggleSwitch(QCheckBox):
-    """A small pill-shaped on/off switch.
+class ToggleSlider(QSlider):
+    """Two-position slider used for the live ping-wheel on/off control."""
 
-    ``QCheckBox`` provides the behaviour (checked state, toggled signal,
-    accessibility, keyboard space) and only the indicator is custom-painted, so
-    it stays a native widget that tests can drive with ``setChecked``.
-    """
+    toggled = pyqtSignal(bool)
 
     def __init__(self, parent: QWidget | None = None) -> None:
-        super().__init__(parent)
+        super().__init__(Qt.Horizontal, parent)
+        self.setRange(0, 1)
+        self.setSingleStep(1)
+        self.setPageStep(1)
+        self.setTickPosition(QSlider.TicksBelow)
+        self.setTickInterval(1)
+        self.setFixedWidth(150)
         self.setCursor(Qt.PointingHandCursor)
-        self.setFixedSize(38, 20)
-        self.setToolTip("On: the wheel can be triggered. Off: it cannot.")
+        self.setToolTip(
+            "Turn the ping wheel trigger on or off. This is the same state as the "
+            "pause hotkey and the tray entry, and it applies immediately - Cancel "
+            "does not undo it."
+        )
+        self.setValue(1)
+        self.valueChanged.connect(self._on_value_changed)
 
-    def paintEvent(self, event) -> None:  # noqa: N802 - Qt name
-        painter = QPainter(self)
-        try:
-            painter.setRenderHint(QPainter.Antialiasing, True)
-            radius = self.height() / 2.0
-            track = QColor(64, 156, 96) if self.isChecked() else QColor(150, 150, 150)
-            if not self.isEnabled():
-                track.setAlpha(110)
-            painter.setPen(Qt.NoPen)
-            painter.setBrush(track)
-            painter.drawRoundedRect(
-                QRectF(0.0, 0.0, float(self.width()), float(self.height())),
-                radius,
-                radius,
-            )
-            knob_radius = radius - 3.0
-            centre = self.width() - radius if self.isChecked() else radius
-            painter.setBrush(QColor(246, 246, 246))
-            painter.drawEllipse(QPointF(centre, radius), knob_radius, knob_radius)
-        finally:
-            painter.end()
+    def _on_value_changed(self, value: int) -> None:
+        self.toggled.emit(bool(value))
 
-    def hitButton(self, pos: QPoint) -> bool:  # noqa: N802 - Qt name
-        # QCheckBox only counts clicks inside the style's (tiny) indicator rect;
-        # the indicator is custom-painted across the whole widget, so accept
-        # every click that lands on the pill.
-        return self.rect().contains(pos)
+    def _set_from_position(self, x: int) -> None:
+        self.setValue(1 if x >= self.width() // 2 else 0)
 
-    def sizeHint(self) -> QSize:  # noqa: N802 - Qt name
-        return QSize(38, 20)
+    def mousePressEvent(self, event) -> None:  # noqa: N802 - Qt name
+        if event.button() == Qt.LeftButton:
+            self._dragging = True
+            self.setSliderDown(True)
+            self._set_from_position(event.x())
+            event.accept()
+            return
+        super().mousePressEvent(event)
+
+    def mouseMoveEvent(self, event) -> None:  # noqa: N802 - Qt name
+        if getattr(self, "_dragging", False):
+            self._set_from_position(event.x())
+            event.accept()
+            return
+        super().mouseMoveEvent(event)
+
+    def mouseReleaseEvent(self, event) -> None:  # noqa: N802 - Qt name
+        if getattr(self, "_dragging", False):
+            self._dragging = False
+            self.setSliderDown(False)
+            self._set_from_position(event.x())
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
+
+    def isChecked(self) -> bool:  # noqa: N802 - QCheckBox-compatible API
+        return self.value() == 1
+
+    def setChecked(self, checked: bool) -> None:  # noqa: N802 - Qt name
+        self.setValue(1 if checked else 0)
 
 
 class SettingsDialog(QDialog):
@@ -544,6 +558,7 @@ class SettingsDialog(QDialog):
         outer.setSpacing(8)
 
         scroll = QScrollArea(self)
+        self._scroll = scroll
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
@@ -582,6 +597,9 @@ class SettingsDialog(QDialog):
         self._error_label.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self._error_label.setVisible(False)
         outer.addWidget(self._error_label)
+
+        for widget in self.findChildren((QSlider, QComboBox, QSpinBox)):
+            widget.installEventFilter(self)
 
         bottom_row = QHBoxLayout()
         self._reset_button = QPushButton("Reset to defaults", self)
@@ -848,14 +866,11 @@ class SettingsDialog(QDialog):
         layout = QVBoxLayout(group)
 
         trigger_row = QHBoxLayout()
-        self._trigger_switch = ToggleSwitch(group)
-        self._trigger_switch.setToolTip(
-            "Turn the ping wheel trigger on or off. This is the same state as the "
-            "pause hotkey and the tray entry, and it applies immediately - Cancel "
-            "does not undo it."
-        )
-        trigger_row.addWidget(self._trigger_switch)
         trigger_row.addWidget(QLabel("Ping wheel enabled", group))
+        trigger_row.addWidget(QLabel("Off", group))
+        self._trigger_switch = ToggleSlider(group)
+        trigger_row.addWidget(self._trigger_switch, 0, Qt.AlignLeft)
+        trigger_row.addWidget(QLabel("On", group))
         trigger_row.addStretch(1)
         layout.addLayout(trigger_row)
 
@@ -1208,6 +1223,17 @@ class SettingsDialog(QDialog):
         if self._updating_switch or self._pause_toggled is None:
             return
         self._pause_toggled(bool(enabled))
+
+    def eventFilter(self, obj, event) -> bool:  # noqa: N802 - Qt name
+        if event.type() == QEvent.Wheel and isinstance(
+            obj, (QSlider, QComboBox, QSpinBox)
+        ):
+            delta = event.angleDelta().y()
+            if delta:
+                bar = self._scroll.verticalScrollBar()
+                bar.setValue(bar.value() - int(delta / 120.0 * 60))
+            return True
+        return super().eventFilter(obj, event)
 
     def _sync_trigger_switch(self) -> None:
         """Mirror the application's paused state without echoing a signal."""
