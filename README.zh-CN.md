@@ -18,23 +18,23 @@ On My Way 时，会把搜索 URL 交给默认浏览器打开，网络请求由�
 `QPainterPath` 生成的原创矢量图形，音效由 `src/lolping/sounds.py` 实时合成，因此仓库中
 不含任何 Riot Games 素材，也没有二进制媒体文件。
 
-- 版本：**0.5.15**
+- 版本：**0.5.16**
 - 平台：**Windows 11**（64 位）
 - 运行时：**Python 3.14**、**PyQt5 5.15.11**、**pynput 1.8.2**
 - 无其他运行时依赖；DeepPing 不建立外部网络连接（搜索由默认浏览器完成；可选的
   agent 桥仅限回环地址）
-- 最新发布：**v0.5.15**（Windows 安装包 + GitHub Release）。
+- 最新发布：**v0.5.16**（Windows 安装包 + GitHub Release）。
 ## 下载
 
-**Windows v0.5.15** —— `DeepPing-Setup-0.5.15.exe`，26.8 MB，SHA-256
-`581e9f5a9d49f63c75481ed53c502037dcdd175cd8da1170a7595413c2c66b88`。
+**Windows v0.5.16** —— `DeepPing-Setup-0.5.16.exe`，26.8 MB，SHA-256
+`8a967f0babc62208491e85ad8105cc1dde83864d58efb8e0e3b0d53e4d75895d`。
 运行安装器即可：按当前用户安装（无需管理员权限），默认装到
 `%LOCALAPPDATA%\Programs\DeepPing`，并创建开始菜单快捷方式。如果检测到
 DeepSeek Harness，可选 DSH 插件已内嵌在同一文件中并自动安装。exe 未签名，
 Windows SmartScreen 可能要求确认。
 
-- [下载 DeepPing-Setup-0.5.15.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.15/DeepPing-Setup-0.5.15.exe)
-- [GitHub Release v0.5.15](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.15)
+- [下载 DeepPing-Setup-0.5.16.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.16/DeepPing-Setup-0.5.16.exe)
+- [GitHub Release v0.5.16](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.16)
 
 
 
@@ -218,7 +218,7 @@ python -m DeepPing [--config PATH] [--latency-probe] [--debug] [--self-test]
 - **DSH 插件。** `plugin/lolping-intents` 必须从打包好的 tarball 安装，不能从目录
   link 安装；图片块必须走 Host 的 attachment 服务。它会唤醒当前活动会话，但还不会
   新建会话，也不写回结果。
-- **范围。** 仅支持 Windows；v0.5.15 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
+- **范围。** 仅支持 Windows；v0.5.16 固定为八个扇区；不具备游戏感知能力；没有队伍或房间
   功能；不支持跨平台。
 
 

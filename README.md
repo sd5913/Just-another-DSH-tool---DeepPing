@@ -24,25 +24,25 @@ vector `QPainterPath` geometry generated in `src/lolping/assets.py`, and the
 sound cues are synthesised in `src/lolping/sounds.py`, so the repository
 contains no Riot Games assets and no binary media files.
 
-- Version: **0.5.15**
+- Version: **0.5.16**
 - Platform: **Windows 11** (64-bit)
 - Runtime: **Python 3.14**, **PyQt5 5.15.11**, **pynput 1.8.2**
 - No other runtime dependencies; DeepPing makes no external network connections
   (DSH-mode searches open the default browser, which does; the opt-in agent
   bridge is loopback-only)
-- Latest release: **v0.5.15** (Windows package + GitHub Release).
+- Latest release: **v0.5.16** (Windows package + GitHub Release).
 ## Download
 
-**Windows v0.5.15** - `DeepPing-Setup-0.5.15.exe`, 26.8 MB, SHA-256
-`581e9f5a9d49f63c75481ed53c502037dcdd175cd8da1170a7595413c2c66b88`.
+**Windows v0.5.16** - `DeepPing-Setup-0.5.16.exe`, 26.8 MB, SHA-256
+`8a967f0babc62208491e85ad8105cc1dde83864d58efb8e0e3b0d53e4d75895d`.
 Run the installer; it is per-user (no administrator rights), installs to
 `%LOCALAPPDATA%\Programs\DeepPing`, and creates Start Menu shortcuts. If
 DeepSeek Harness is installed, the optional DSH plugin is bundled and installed
 from the same file automatically. The executable is unsigned, so Windows
 SmartScreen may ask for confirmation.
 
-- [Download DeepPing-Setup-0.5.15.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.15/DeepPing-Setup-0.5.15.exe)
-- [GitHub Release v0.5.15](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.15)
+- [Download DeepPing-Setup-0.5.16.exe](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/download/v0.5.16/DeepPing-Setup-0.5.16.exe)
+- [GitHub Release v0.5.16](https://github.com/sd5913/Just-another-DSH-tool---DeepPing/releases/tag/v0.5.16)
 
 
 
@@ -260,7 +260,7 @@ All user data lives in `%APPDATA%\DeepPing\`:
   tarball, not from a linked directory; image blocks must go through the Host
   attachment service. It wakes the active session but does not create a new one
   or write results back yet.
-- **Scope.** Windows only, fixed eight sectors in v0.5.15, no game awareness, no
+- **Scope.** Windows only, fixed eight sectors in v0.5.16, no game awareness, no
   team or room features, no cross-platform support.
 
 

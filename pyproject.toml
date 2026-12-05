@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "lolping"
-version = "0.5.15"
+version = "0.5.16"
 description = "A League of Legends style ping wheel for the Windows desktop"
 readme = "README.md"
 requires-python = ">=3.10"
