@@ -12,7 +12,7 @@ Setup. The resulting installer is per-user and needs no administrator rights.
 DeepPing version to package; defaults to 0.5.11.
 
 .PARAMETER PluginVersion
-DSH plugin version to embed; defaults to 0.1.14.
+DSH plugin version to embed; defaults to 0.1.16.
 
 .PARAMETER Clean
 Remove the staging directory before building.
@@ -20,7 +20,7 @@ Remove the staging directory before building.
 [CmdletBinding()]
 param(
     [string]$Version = "0.5.15",
-    [string]$PluginVersion = "0.1.14",
+    [string]$PluginVersion = "0.1.16",
     [switch]$Clean
 )
 

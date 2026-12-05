@@ -46,7 +46,7 @@ test("intentsPath honours the override and APPDATA", () => {
   const saved = process.env.APPDATA;
   process.env.APPDATA = "C:/Users/x/AppData/Roaming";
   try {
-    assert.match(intentsPath(), /lolping-desktop[\\/]intents\.jsonl$/);
+    assert.match(intentsPath(), /DeepPing[\\/]intents\.jsonl$/);
   } finally {
     if (saved === undefined) delete process.env.APPDATA;
     else process.env.APPDATA = saved;

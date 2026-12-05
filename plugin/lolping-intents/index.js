@@ -23,8 +23,8 @@
  * image block; deliver() now uses captureContent() for every target session.
  */
 
-import { readFileSync, statSync, appendFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { readFileSync, statSync, appendFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
 import { defineTool } from "@deepseek-ai/dsh-tools";
 
 import {
@@ -49,6 +49,33 @@ export const name = "lolping-intents";
 
 /** Session id of the last message the user sent (not a DeepPing ping). */
 let lastUserSessionId = "";
+
+/** Session that received the most recent wheel-initiated capture. */
+let lastPingSessionId = "";
+
+function pingStatePath() {
+  return join(dirname(intentsPath()), "plugin-state.json");
+}
+
+function readPingState() {
+  try {
+    const value = JSON.parse(readFileSync(pingStatePath(), "utf8"));
+    return String(value?.lastPingSessionId ?? "");
+  } catch {
+    return "";
+  }
+}
+
+function rememberPingSession(sessionId) {
+  lastPingSessionId = String(sessionId ?? "");
+  try {
+    const path = pingStatePath();
+    mkdirSync(dirname(path), { recursive: true });
+    writeFileSync(path, JSON.stringify({ lastPingSessionId }), "utf8");
+  } catch (error) {
+    debugLog(`state write failed: ${error?.message ?? error}`);
+  }
+}
 
 /** Text of the first text block in a message, for filtering our own pings. */
 function firstText(message) {
@@ -224,6 +251,7 @@ async function followUpCapture(ctx, config, intent) {
       const { createUserMessage } = await import("@deepseek-ai/dsh-llm");
       const content = await captureContent(ctx, intent, path, data);
       agent.followup(createUserMessage({ content, source: { kind: "user" } }));
+      rememberPingSession(session.id);
       debugLog(
         `followup sent OK blocks=${content.map((block) => block.type).join("+")} session=${session.id}`,
       );
@@ -261,6 +289,7 @@ async function followUpCapture(ctx, config, intent) {
       debugLog("followup skip: no live session found");
       return;
     }
+    rememberPingSession(session.id);
     void deliver(session);
     return;
   }
@@ -286,7 +315,49 @@ async function followUpCapture(ctx, config, intent) {
   poll();
 }
 
+/** Cancel the current turn in the session that last received a wheel ping. */
+async function stopLastPingSession(ctx) {
+  if (!lastPingSessionId) lastPingSessionId = readPingState();
+  const sessions = ctx.get?.("sessions");
+  const agents = ctx.get?.("agents");
+  const session = lastPingSessionId
+    ? sessions?.store?.get?.(lastPingSessionId)
+    : undefined;
+  const agent = session ? agents?.get?.(session.id) : undefined;
+  debugLog(
+    `stop: saved=${lastPingSessionId || "none"} found=${Boolean(session)} ` +
+      `agent=${Boolean(agent)}`,
+  );
+  if (!agent || typeof agent.cancel !== "function") {
+    debugLog("stop: no live wheel session; nothing to cancel");
+    return { stopped: false };
+  }
+  try {
+    // DSH default cancel clears the inbox, so a queued wheel prompt cannot start
+    // after the stop.  The session itself is retained: nothing is archived or
+    // deleted.
+    agent.cancel({ kind: "user" });
+    if (typeof agent.whenIdle === "function") {
+      await Promise.race([
+        agent.whenIdle(),
+        new Promise((resolve) => setTimeout(resolve, 3000)),
+      ]);
+    }
+    debugLog(`stop: cancelled session=${session.id}`);
+    try {
+      await bridgeReply("Stopped. Control returned.", "");
+    } catch (error) {
+      debugLog(`stop reply failed: ${error?.message ?? error}`);
+    }
+    return { stopped: true, session: session.id };
+  } catch (error) {
+    debugLog(`stop failed: ${error?.message ?? error}`);
+    return { stopped: false };
+  }
+}
+
 export function apply(ctx, config = {}) {
+  lastPingSessionId = readPingState();
   debugLog(`apply config=${JSON.stringify(config)}`);
   if (typeof ctx.on === "function") {
     ctx.on("agent/inbox/inserted", ({ agent, message } = {}) => {
@@ -516,7 +587,11 @@ export function apply(ctx, config = {}) {
         for (const intent of result.intents) {
           debugLog(`new intent: ${summary(intent)} action=${intent.action}`);
           console.log(`[lolping-intents] ${summary(intent)}`);
-          void followUpCapture(ctx, config, intent);
+          if (intent.action === "stop_session") {
+            void stopLastPingSession(ctx);
+          } else {
+            void followUpCapture(ctx, config, intent);
+          }
         }
       } catch (error) {
         console.warn("[lolping-intents] watch failed:", error);

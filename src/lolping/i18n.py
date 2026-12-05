@@ -111,6 +111,7 @@ _ZH: dict[str, str] = {
     'Fade-in speed:': '淡入速度：',
     'Choose capture area for Enemy Missing': '为 Enemy Missing 选择截图区域',
     'Choose capture area for On My Way': '为 On My Way 选择截图区域',
+    'Reselect capture area after Danger release': 'Danger 释放后重新选择',
     'Paste captures into the image search automatically': '自动把截图粘贴到图片搜索',
     'Left button': '左键',
     'Right button': '右键',

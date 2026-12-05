@@ -480,6 +480,7 @@ class SettingsDialog(QDialog):
             capture_height=int(self._capture_h_spin.value()),
             pick_capture_area_enemy=bool(self._pick_enemy_check.isChecked()),
             pick_capture_area_search=bool(self._pick_search_check.isChecked()),
+            pick_capture_area_danger=bool(self._pick_danger_check.isChecked()),
             dsh_mode=bool(self._dsh_check.isChecked()),
             dsh_auto_paste=bool(self._auto_paste_check.isChecked()),
             dsh_followup_prompt=(
@@ -763,6 +764,16 @@ class SettingsDialog(QDialog):
             "image search. Off uses the fixed centre crop."
         )
         layout.addWidget(self._pick_search_check)
+
+        self._pick_danger_check = QCheckBox(
+            "Reselect capture area after Danger release", group
+        )
+        self._pick_danger_check.setToolTip(
+            "After Danger stops the wheel-initiated agent turn, drag/resize a\n"
+            "fresh area and press Enter to send it as the correction context.\n"
+            "Off keeps Danger as a pure stop."
+        )
+        layout.addWidget(self._pick_danger_check)
         return group
 
     def _build_sectors_group(self, parent: QWidget) -> QGroupBox:
@@ -1159,6 +1170,9 @@ class SettingsDialog(QDialog):
         )
         self._pick_search_check.setChecked(
             bool(getattr(config, "pick_capture_area_search", False))
+        )
+        self._pick_danger_check.setChecked(
+            bool(getattr(config, "pick_capture_area_danger", False))
         )
         self._night_check.setChecked(bool(config.settings_night_mode))
         self._set_night_mode(bool(config.settings_night_mode))

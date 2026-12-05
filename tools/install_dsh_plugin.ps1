@@ -40,7 +40,7 @@ if (-not (Test-Path $offline)) {
 }
 
 if (-not $Tarball) {
-    $Tarball = Join-Path $PSScriptRoot "lolping-intents-0.1.15.tgz"
+    $Tarball = Join-Path $PSScriptRoot "lolping-intents-0.1.16.tgz"
 }
 $bundle = Join-Path $PSScriptRoot "plugin"
 

@@ -164,6 +164,9 @@ class Config:
     #: Show a drag-to-select area after committing these slices.
     pick_capture_area_enemy: bool = False
     pick_capture_area_search: bool = False
+    #: Danger stops the wheel-initiated turn, then lets the user pick a fresh
+    #: area for the correction/re-evaluation screenshot.
+    pick_capture_area_danger: bool = False
     #: UI language: en or zh; English is the default.
     ui_language: str = "en"
     #: Empty means the default app-data captures folder.
@@ -285,6 +288,9 @@ class Config:
         )
         config.pick_capture_area_search = _flag(
             data.get("pick_capture_area_search"), config.pick_capture_area_search
+        )
+        config.pick_capture_area_danger = _flag(
+            data.get("pick_capture_area_danger"), config.pick_capture_area_danger
         )
         config.settings_night_mode = _flag(
             data.get("settings_night_mode"), config.settings_night_mode

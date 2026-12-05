@@ -410,6 +410,14 @@ class PingApp:
         action = actions.sector_action(name)
         if action is None:
             return
+        if action == actions.STOP_SESSION:
+            self._dsh_stop_session(name, point, session_choice)
+            if bool(getattr(self._config, "pick_capture_area_danger", False)):
+                self._start_capture_picker(
+                    name, point, session_choice or "current",
+                    actions.DANGER_CAPTURE,
+                )
+            return
         if action == actions.OPEN_SEARCH:
             if bool(getattr(self._config, "pick_capture_area_search", False)):
                 self._start_capture_picker(name, point, "", action)
@@ -433,6 +441,19 @@ class PingApp:
             name, QPoint(point), session_choice or "current", action, None
         )
         QTimer.singleShot(dsh_delay_ms(self._config), self._begin_dsh_capture)
+
+    def _dsh_stop_session(
+        self, name: str, point: QPoint, session_choice: str = ""
+    ) -> None:
+        """Ask the DSH plugin to cancel the current wheel-initiated agent turn."""
+        self._write_dsh_intent(
+            name,
+            point,
+            actions.STOP_SESSION,
+            session=session_choice or "current",
+            prompt="Stop the agent turn initiated by DeepPing. Keep the conversation.",
+        )
+        log.info("dsh stop requested for the current wheel session")
 
     def _dsh_open_search(
         self, name: str, point: QPoint, picked: QRect | None = None,
@@ -855,7 +876,14 @@ class PingApp:
             self._config, self._sector_index(name)
         )
         window_line = window_context.describe(window)
-        prompt = prompting.resolve_followup_prompt(template, name, window_line)
+        if action == actions.DANGER_CAPTURE:
+            prompt = prompting.resolve_followup_prompt(
+                prompting.DEFAULT_DANGER_PROMPT, name, window_line
+            )
+        else:
+            prompt = prompting.resolve_followup_prompt(
+                template, name, window_line
+            )
         screenshot = str(destination) if saved else ""
         dual_mode = str(getattr(self._config, "dsh_dual_view", "off"))
         context_screenshot = ""

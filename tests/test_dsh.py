@@ -35,6 +35,7 @@ class TestActions(unittest.TestCase):
     def test_mapping(self) -> None:
         self.assertEqual(actions.sector_action("Enemy Missing"), actions.CAPTURE_REGION)
         self.assertEqual(actions.sector_action("On My Way"), actions.OPEN_SEARCH)
+        self.assertEqual(actions.sector_action("Danger"), actions.STOP_SESSION)
         self.assertIsNone(actions.sector_action("Push"))
         self.assertIsNone(actions.sector_action(""))
 

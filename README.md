@@ -132,10 +132,12 @@ Settings -> System -> Language.
   active DSH session as durable attachments. **Dual View** (Settings -> DSH)
   can add a second image: the target window, or the screen when there is no
   window. Optional **drag-to-select capture** for Enemy Missing and On My Way
-  (two independent switches) is available in Settings -> wheel. Plugin 0.1.14
+  (two independent switches) is available in Settings -> wheel. Plugin 0.1.16
   also supports the optional read-only bridge
   (`deepping_context`, `deepping_screenshot`, `deepping_reply`) when
-  **Allow agent tools** is on; replies appear as reverse ping cards. Install
+  **Allow agent tools** is on; replies appear as reverse ping cards. Danger can
+  stop the wheel-initiated DSH turn, with an optional fresh capture area for
+  the correction. Install
   from a **tarball** (a linked directory cannot resolve DSH's own packages and
   silently fails to load; see `docs/10-dsh-plugin.md`).
 

@@ -121,6 +121,11 @@ class TestDefaults(unittest.TestCase):
         self.assertFalse(Config.from_dict(config.to_dict()).click_places_ping)
         self.assertTrue(Config.from_dict({"click_places_ping": "yes"}).click_places_ping)
 
+    def test_danger_reselect_defaults_off_and_round_trips(self) -> None:
+        self.assertFalse(Config().pick_capture_area_danger)
+        config = Config(pick_capture_area_danger=True)
+        self.assertTrue(Config.from_dict(config.to_dict()).pick_capture_area_danger)
+
     def test_paths_live_under_one_directory(self) -> None:
         root = _make_temp_dir()
         previous = os.environ.get("APPDATA")

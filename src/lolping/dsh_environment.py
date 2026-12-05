@@ -24,7 +24,7 @@ from typing import Any
 log = logging.getLogger(__name__)
 
 PLUGIN_PACKAGE = "lolping-intents"
-PLUGIN_MIN_VERSION = "0.1.15"
+PLUGIN_MIN_VERSION = "0.1.16"
 PROFILE_NAME = "desktop"
 STATUS_NO_DSH = "no-dsh"
 STATUS_MISSING = "missing"

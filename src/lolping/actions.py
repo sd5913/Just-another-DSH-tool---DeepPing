@@ -7,6 +7,8 @@ from __future__ import annotations
 
 CAPTURE_REGION = "capture_region"
 OPEN_SEARCH = "open_search"
+STOP_SESSION = "stop_session"
+DANGER_CAPTURE = "danger_capture"
 
 SEARCH_URL = "https://www.google.com/search?q={query}"
 
@@ -14,6 +16,8 @@ SEARCH_URL = "https://www.google.com/search?q={query}"
 def sector_action(name: str) -> str | None:
     """Return the injected action for a slice name, or ``None``."""
     token = (name or "").strip().lower()
+    if "danger" in token or token in {"stop", "retreat"}:
+        return STOP_SESSION
     if "missing" in token:
         return CAPTURE_REGION
     if "on my way" in token:

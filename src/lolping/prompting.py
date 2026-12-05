@@ -9,6 +9,14 @@ from __future__ import annotations
 
 from typing import Any
 
+DEFAULT_DANGER_PROMPT = (
+    "[DeepPing ping: {label}]\n"
+    "The previous agent approach has been stopped. "
+    "Inspect this fresh screenshot, explain what should change, "
+    "and only continue when the correction is clear.\n"
+    "Do not discuss the ping or session mechanism."
+)
+
 DEFAULT_DSH_FOLLOWUP_PROMPT = (
     "[DeepPing ping: {label}]\n"
     "Attached is a screenshot of the area around the cursor at ping time.\n"
